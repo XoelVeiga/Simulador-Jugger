@@ -1,0 +1,3413 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador Jugger v3.1 — Roles, kiting y táctica</title>
+<style>
+  :root{
+    --bg:#0b0f0c; --panel:#121813; --panel2:#18211a; --line:#27332b;
+    --txt:#e9e6da; --muted:#94a095; --blue:#3b82f6; --red:#ef4444;
+    --gold:#e9b64b; --green:#3fbf84; --amber:#d9a441;
+    --r-lg:18px; --r-md:12px; --r-sm:9px;
+    --disp:"Bahnschrift","DIN Alternate","Franklin Gothic Medium","Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box}
+  ::selection{background:rgba(233,182,75,.35)}
+  body{margin:0;min-height:100vh;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.015) 0 120px, transparent 120px 240px),
+      radial-gradient(1300px 700px at 50% -12%, #1b2619, var(--bg) 62%);
+    background-attachment:fixed;
+    color:var(--txt);font-family:"Segoe UI",system-ui,Arial,sans-serif}
+  #app{display:grid;grid-template-columns:452px 1fr;gap:18px;padding:18px;max-width:1700px;margin:0 auto}
+  @media (max-width:1100px){#app{grid-template-columns:1fr}}
+  h1{font-family:var(--disp);font-size:21px;font-weight:600;letter-spacing:.2px;margin:0 0 3px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .ver{font:600 10.5px/1 "Segoe UI",sans-serif;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 8px;letter-spacing:.4px}
+  .sub{color:var(--muted);font-size:12px;margin-bottom:14px}
+  .panel{background:linear-gradient(180deg,#141b15,#101510);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;
+    box-shadow:0 18px 40px -24px rgba(0,0,0,.9)}
+  .panel h2{font-family:var(--disp);font-size:13px;font-weight:600;letter-spacing:.3px;color:var(--txt);margin:18px 0 8px;
+    display:flex;align-items:center;gap:8px}
+  .panel h2::before{content:"";width:14px;height:2px;border-radius:2px;background:var(--gold);flex:none}
+  label{display:block;font-size:11.5px;color:var(--muted);margin:10px 0 4px;letter-spacing:.1px}
+  input[type=number],select{width:100%;background:#0d130e;color:var(--txt);
+    border:1px solid var(--line);border-radius:var(--r-sm);padding:7px 9px;font-size:12px;outline:none;
+    transition:border-color .12s, box-shadow .12s}
+  input[type=number]{font-variant-numeric:tabular-nums}
+  select{appearance:none;-webkit-appearance:none;padding-right:26px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2394a095' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 9px center}
+  input:focus,select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(233,182,75,.14)}
+  .row{display:flex;gap:8px}.row>*{flex:1}
+  button{cursor:pointer;border:1px solid transparent;border-radius:var(--r-sm);padding:10px 12px;font-size:12.5px;font-weight:600;
+    font-family:"Segoe UI",sans-serif;letter-spacing:.2px;color:#fff;background:linear-gradient(180deg,#4385ef,#2c67cf);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18);
+    transition:filter .12s, border-color .12s, background-color .12s;width:100%;margin-top:9px}
+  button:hover{filter:brightness(1.08)}
+  button:active{filter:brightness(.96)}
+  button.sec{background:#161e17;border-color:var(--line);color:var(--txt);box-shadow:none}
+  button.sec:hover{border-color:#3a4a3e;background:#1a241b}
+  button.gold{background:linear-gradient(180deg,#f1cd72,#dda42f);color:#241a06;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+  button:disabled{opacity:.45;cursor:not-allowed;filter:none}
+  .teamBlock{border:1px solid var(--line);border-radius:var(--r-md);padding:10px;margin-top:10px;background:#0f1510}
+  .teamBlock.t1{border-color:rgba(59,130,246,.4)}.teamBlock.t2{border-color:rgba(239,68,68,.4)}
+  .teamHead{display:flex;align-items:center;gap:7px;margin:0 0 8px;font-family:var(--disp);font-size:13px;letter-spacing:.3px}
+  .dot{width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.05)}
+  .pRow{display:grid;grid-template-columns:26px 1.05fr 0.95fr 1fr 42px;gap:5px;align-items:center;margin-bottom:6px}
+  .pRow .tag{font-size:10px;color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+  .pRow select{font-size:11px;padding:5px 16px 5px 5px;background-position:right 4px center}
+  .pSub{display:grid;grid-template-columns:26px 58px 26px 1fr;gap:5px;align-items:center;margin:-3px 0 8px;font-size:9px;color:var(--muted)}
+  .pSub input,.pSub select{font-size:10px;padding:3px 4px}
+  main{display:flex;flex-direction:column;gap:16px}
+  .fieldWrap{position:relative;background:linear-gradient(180deg,#141b15,#101510);border:1px solid var(--line);border-radius:var(--r-lg);padding:10px;
+    box-shadow:0 18px 40px -24px rgba(0,0,0,.9)}
+  canvas#field{width:100%;height:auto;border-radius:var(--r-md);display:block;background:#0d2417}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:10px}
+  .legend b{color:var(--txt)}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .stat{background:linear-gradient(180deg,#161e17,#111712);border:1px solid var(--line);border-radius:var(--r-md);padding:11px 12px}
+  .stat .v{font-family:var(--disp);font-size:24px;font-weight:600;letter-spacing:.5px;line-height:1.15;font-variant-numeric:tabular-nums}
+  .stat .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:2px}
+  .charts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:900px){.charts{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+  .chartBox{background:linear-gradient(180deg,#141b15,#101510);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px}
+  .chartBox h3{margin:0 0 10px;font-family:var(--disp);font-size:13px;font-weight:600;color:var(--txt);
+    display:flex;align-items:center;gap:8px}
+  .chartBox h3::before{content:"";width:14px;height:2px;border-radius:2px;background:var(--gold);flex:none}
+  canvas.chart{width:100%;height:210px;display:block}
+  .historyBox{background:linear-gradient(180deg,#141b15,#101510);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px;overflow:auto;max-height:260px}
+  table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+  th,td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--muted);font-weight:600;font-size:11px}
+  .historyBox thead th{position:sticky;top:0;background:var(--panel);z-index:1}
+  .status{font-size:12px;color:var(--muted);margin-top:10px;min-height:16px;padding-left:9px;border-left:2px solid rgba(233,182,75,.5)}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.2px}
+  .pill.t1{background:rgba(59,130,246,.18);color:#9dc1fb;border:1px solid rgba(59,130,246,.35)}
+  .pill.t2{background:rgba(239,68,68,.16);color:#f7a6a6;border:1px solid rgba(239,68,68,.35)}
+  .pill.tie{background:#1d2620;color:#c2ccc4;border:1px solid var(--line)}
+  details{background:#0f1510;border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px;margin-top:10px}
+  details summary{cursor:pointer;font-size:12px;color:var(--muted);font-weight:600;list-style:none;display:flex;align-items:center;gap:7px}
+  details summary::-webkit-details-marker{display:none}
+  details summary::before{content:"+";font-family:var(--disp);color:var(--gold);width:12px;flex:none}
+  details[open] summary{color:var(--txt)}
+  details[open] summary::before{content:"–"}
+  details ul{margin:8px 0 0 16px;padding:0;font-size:11px;color:var(--muted);line-height:1.55}
+  .timeline{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .timeline input[type=range]{flex:1;accent-color:var(--gold);height:22px}
+  .timeline .tlBtn{padding:4px 10px;margin:0;font-size:13px;width:auto}
+  #tlTime{font-size:11px;color:var(--muted);min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+  .metricsBox{margin-top:16px}
+  .metricsHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .metricsHead h3{margin:0;font-family:var(--disp);font-size:13px;font-weight:600;color:var(--txt);display:flex;align-items:center;gap:8px}
+  .metricsHead h3::before{content:"";width:14px;height:2px;border-radius:2px;background:var(--gold);flex:none}
+  .metricsHead button{margin:0;padding:5px 11px;font-size:11px;width:auto}
+  .metrics{font-size:11px;color:var(--muted);line-height:1.55}
+  .metrics table{width:100%;border-collapse:collapse}
+  .metrics td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  .metrics td:first-child{color:#d9d5c7;width:38%}
+  .ciLine{font-size:11px;color:var(--muted);margin-top:8px;text-align:center;min-height:15px;font-variant-numeric:tabular-nums}
+  .presetBox{border:1px solid var(--line);border-radius:var(--r-md);padding:10px 12px;margin-top:12px;background:#0f1510}
+  .presetBox h2{margin-top:0}
+  .presetBox .row{margin-top:5px}
+  .presetBox button{margin-top:0;padding:7px 8px;font-size:11px}
+  .presetBox input{font-size:11px}
+  .analysisGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:1100px){.analysisGrid{grid-template-columns:1fr}}
+  .analysisBox h3{margin-bottom:10px}
+  .analysisBox button{margin-top:6px}
+  .miniTable{font-size:11px;color:var(--muted);line-height:1.45;max-height:260px;overflow:auto}
+  .miniTable table{width:100%;border-collapse:collapse}
+  .miniTable td,.miniTable th{padding:4px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
+  .miniTable th{color:#d9d5c7;font-weight:600}
+  .sweepGrid{display:grid;grid-template-columns:1.4fr 1fr 1fr 0.8fr 0.8fr;gap:5px;align-items:end}
+  .sweepGrid button{grid-column:1/-1}
+  .sweepGrid .mini{display:flex;flex-direction:column;gap:3px;margin:0;font-size:9.5px;color:var(--muted);letter-spacing:.2px}
+  .sweepGrid .mini select,.sweepGrid .mini input{width:100%}
+  @media (max-width:720px){.sweepGrid{grid-template-columns:1fr 1fr 1fr}}
+  .help{font-size:11px;color:var(--muted);line-height:1.5;margin:-2px 0 10px}
+  .jsonHelp pre{margin:8px 0 0;padding:9px 10px;background:#0a0e0b;border:1px solid var(--line);border-radius:8px;
+    font-size:10.5px;line-height:1.45;overflow:auto;color:#cfd8cb}
+  .jsonHelp code{background:#0a0e0b;border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:10px}
+  .tlEvents{width:100%;height:18px;display:block;margin:8px 0 2px;border-radius:4px;cursor:pointer;background:#0a0e0b}
+  .tlFilters{display:flex;flex-wrap:wrap;gap:8px;font-size:10px;color:var(--muted);margin:0 0 2px}
+  .tlFilters label{display:flex;align-items:center;gap:3px;margin:0;font-size:10px}
+  .tlFilters input{width:auto;accent-color:var(--gold)}
+  .playerInfo{font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px;padding:8px 10px;background:#0f1510;
+    border:1px solid var(--line);border-radius:var(--r-md);min-height:34px}
+  .playerInfo b{color:var(--txt)}
+  .playerInfo .piGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:2px 12px}
+  .deltaPos{color:var(--green)}.deltaNeg{color:var(--red)}
+  .batchProgress{margin-top:8px}
+  .batchBar{height:8px;background:#0a0e0b;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .batchBar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#3b82f6,#3fbf84);transition:width .12s linear}
+  .batchFoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .batchFoot button{margin:0;padding:4px 10px;font-size:11px;width:auto}
+  .historyHead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .historyHead h3{font-family:var(--disp);font-weight:600;letter-spacing:.3px;color:var(--txt)}
+  .historyHead button{margin:0;padding:4px 10px;font-size:11px;width:auto}
+  .sigNote{margin-top:6px;font-size:11px;line-height:1.45}
+  .sigNote.sig{color:var(--green)}.sigNote.nosig{color:var(--amber)}
+  input[type=checkbox]{accent-color:var(--gold)}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#2b372e;border-radius:999px;border:2px solid var(--bg)}
+  ::-webkit-scrollbar-track{background:transparent}
+  button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+  @media (max-width:720px){
+    #app{grid-template-columns:1fr;padding:8px}
+    .pRow{grid-template-columns:20px 1fr 1fr 1fr 38px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .charts{grid-template-columns:1fr}
+    .metricsHead{flex-wrap:wrap;gap:6px}
+    .metricsHead>div{flex-wrap:wrap}
+    .playerInfo .piGrid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="panel">
+    <h1>⚔️ Simulador Jugger <span class="ver">v3.1</span></h1>
+    <div class="sub">Kiting, roles, corredor táctico, remada y piedras</div>
+
+    <div class="row">
+      <div><label>Duración (min)</label>
+        <select id="duration">
+          <option value="5">5 min</option>
+          <option value="7">7 min</option>
+          <option value="8">8 min</option>
+          <option value="10">10 min</option>
+          <option value="12" selected>12 min</option>
+          <option value="15">15 min</option>
+        </select></div>
+      <div><label>Nº simulaciones</label><input type="number" id="runs" value="30" min="1" max="300"></div>
+    </div>
+
+    <div class="row">
+      <div><label>Victoria por</label>
+        <select id="winType">
+          <option value="diff" selected>Diferencia de puntos</option>
+          <option value="max">Máximo de puntos</option>
+        </select></div>
+      <div><label>Valor</label><input type="number" id="winValue" value="10" min="1" max="50"></div>
+    </div>
+
+    <label title="Qué hacer si el tiempo termina en empate">Desempate al empatar</label>
+    <select id="tiebreak" title="Jugg de Oro: el primer punto decide. Terminar en empate: se mantiene el empate.">
+      <option value="golden" selected>Jugg de Oro (primer punto decide)</option>
+      <option value="none">Terminar en empate</option>
+    </select>
+
+    <label>Velocidad de animación</label>
+    <select id="animSpeed">
+      <option value="0.1">0,1× — ultralenta</option>
+      <option value="0.25">0,25× — muy lenta</option>
+      <option value="0.5">0,5× — lenta</option>
+      <option value="1" selected>1× — normal</option>
+      <option value="2">2× — rápida</option>
+      <option value="4">4× — muy rápida</option>
+    </select>
+
+    <label title="Fija la semilla para reproducir exactamente el mismo partido">Semilla del partido (vacío = aleatoria)</label>
+    <div class="row">
+      <input type="number" id="animSeed" placeholder="aleatoria" min="0" step="1" title="Semilla del partido visual; se guarda al reproducir">
+      <button class="sec" style="margin-top:0" onclick="randomSeed()" title="Generar una semilla aleatoria">🎲 Nueva</button>
+    </div>
+
+    <div class="row">
+      <div><label>Vel. corredor (km/h)</label><input type="number" id="spdRunner" value="23.4" min="15" max="32" step="0.1"></div>
+      <div><label>Vel. armados (km/h)</label><input type="number" id="spdArmed" value="18.3" min="12" max="26" step="0.1"></div>
+    </div>
+
+    <h2>Equipos y jugadores</h2>
+    <div id="playersUI"></div>
+
+    <div class="row">
+      <button class="sec" onclick="duplicateTeam(0)" title="Copia armas, estilos, roles, carriles, velocidad, expertise y reserva del Equipo 1 al Equipo 2">Copiar Eq1 → Eq2</button>
+      <button class="sec" onclick="duplicateTeam(1)" title="Copia armas, estilos, roles, carriles, velocidad, expertise y reserva del Equipo 2 al Equipo 1">Copiar Eq2 → Eq1</button>
+    </div>
+
+    <div class="presetBox">
+      <h2>Escenarios guardados</h2>
+      <div class="row">
+        <select id="presetSel" title="Escenarios guardados en este navegador"></select>
+        <button class="sec" onclick="loadPreset()" title="Cargar el escenario seleccionado">Cargar</button>
+      </div>
+      <div class="row">
+        <input id="presetName" placeholder="Nombre del escenario" title="Nombre para guardar la configuración actual">
+        <button class="gold" onclick="savePreset()" title="Guardar ambos equipos y las opciones actuales">Guardar</button>
+      </div>
+      <div class="row">
+        <button class="sec" onclick="deletePreset()" title="Borrar el escenario seleccionado">Borrar</button>
+        <button class="sec" onclick="exportPresets()" title="Descargar todos los escenarios en JSON">Exportar</button>
+        <button class="sec" onclick="document.getElementById('presetFile').click()" title="Importar escenarios desde un JSON">Importar</button>
+      </div>
+      <input type="file" id="presetFile" accept=".json,application/json" style="display:none" onchange="importPresets(this.files[0])">
+    </div>
+
+    <button class="gold" id="runBatchBtn" onclick="runBatch()" aria-label="Ejecutar simulaciones">▶ Ejecutar simulaciones</button>
+    <div id="batchProgress" class="batchProgress" hidden>
+      <div class="batchBar"><span id="batchBar"></span></div>
+      <div class="batchFoot">
+        <span id="batchText">0 %</span>
+        <button class="sec" onclick="cancelBatch()" title="Detener el lote en curso">Cancelar</button>
+      </div>
+    </div>
+    <button onclick="playOne()" aria-label="Ver un partido animado">🎬 Ver un partido (visual)</button>
+    <button class="sec" onclick="resetAll()" aria-label="Reiniciar todo">↺ Reiniciar todo</button>
+
+    <div class="status" id="status" aria-live="polite">Listo para simular.</div>
+
+    <details>
+      <summary>Reglas base aplicadas</summary>
+      <ul>
+        <li>1 corredor obligatorio; máx. 1 kette; resto libre (Q-tip, mandoble, stab, escudo, duales).</li>
+        <li>Piedra = 1,5 s. Penalización 5 piedras; kette 8.</li>
+        <li>Kette no pinea. Duales pueden pinear a 2. Escudo no golpea (usa espada corta).</li>
+        <li>Arrodillado: no se mueve ni ataca y no acumula más impactos. Se pinea cuando va a levantarse, no al derribar.</li>
+        <li>Pineo: bloquea levantarse; si la cuenta ya acabó, espera 1 piedra tras despinear.</li>
+        <li>Corredor: único que coge/lleva/lanza el jugg. El resto lo mueve golpeándolo (remar).</li>
+        <li>Punto: al marcar se reinicia todo y el jugg vuelve al centro.</li>
+        <li>Victoria: por tiempo o por diferencia/máximo, lo que antes ocurra.</li>
+        <li>Carriles: se ven desde cada equipo; el L1 del equipo 2 es el de abajo. La colocación importa.</li>
+        <li>Estilos equilibrados: agresivo, defensivo, equilibrado, apoyo y presión.</li>
+        <li><b>Kiting:</b> cada arma busca su distancia óptima. Las largas retroceden para atacar; las cortas deben entrar. El kette gana ~75 % de los 1v1 y ~64 % si el rival es antiquete.</li>
+        <li><b>Roles armados:</b> zonear (amenaza a los 3 rivales más cercanos; kette en carriles 2-3), antiquete (frena al kette), escolta de kette, escolta de antiquete y líbero.</li>
+        <li><b>Roles del corredor:</b> correr (busca el jugg y marca) y apoyar (acompaña la jugada y recibe).</li>
+        <li><b>Corredor táctico:</b> no se lanza solo; retrocede si va sin apoyo y avanza cuando su equipo gana la línea.</li>
+        <li><b>Remada:</b> si el corredor cae, un compañero golpea el jugg. El desplazamiento es muy variable (adelante, lados o atrás) y se evita rematar con un rival encima, según el estilo.</li>
+        <li><b>Velocidades (picos):</b> corredores 22-27 km/h; armados 16-21 km/h. Regulables con los deslizadores.</li>
+        <li><b>Lanzamiento:</b> el corredor lanza el jugg hacia un compañero o al campo rival cuando lo acorralan.</li>
+        <li><b>Lucha de corredores:</b> los corredores pueden agarrarse y empujarse (reglamento 5.8). Quien pierde el jugg queda aturdido 1 piedra. Las faltas son siempre 5 piedras; si son graves, el jugador empieza abajo el siguiente punto.</li>
+        <li><b>Salida del campo:</b> hay margen exterior. Permanecer fuera más de 0,8 s cuenta 5 piedras (no 8) aunque te persiga el kette.</li>
+        <li><b>Expertise de arma:</b> 7 niveles por jugador (novato a élite); por defecto, competente.</li>
+        <li><b>Velocidad individual:</b> se puede fijar por jugador; vacío = la velocidad automática de siempre.</li>
+        <li><b>Flanqueo:</b> golpear por el lado ciego o la espalda reduce el bloqueo y aumenta mucho el acierto (por la espalda, casi seguro). Los jugadores giran para encarar la amenaza.</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>Teoría aplicada (PlayJugger)</summary>
+      <ul>
+        <li><b>Tres niveles:</b> combate individual (rima), control del campo (táctica) y planteamiento del partido (estrategia).</li>
+        <li><b>Área de efecto:</b> espacio que cubre cada arma. El kiting consiste en atacar desde dentro del área propia pero fuera de la del rival.</li>
+        <li><b>Actitud:</b> ofensiva (resolver el combate cuanto antes) o defensiva (ceder espacio y ganar tiempo). Se decide por los números locales: más conectados → atacar; menos → defender o separarse.</li>
+        <li><b>Conexiones y bloques:</b> dos jugadores que se apoyan forman un bloque. Si mi bloque tiene más conectados que el rival, quiero ser ofensivo; si menos, defensivo.</li>
+        <li><b>Roles:</b> zonear (amenaza en área), antiquete (frena al kette), escoltas (apoyan a kette o antiquete) y líbero (se adapta). El corredor tiene los suyos: correr y apoyar.</li>
+        <li><b>Riesgo/recompensa:</b> cada acción tiene un coste (dejar de hacer otra cosa). El simulador aproxima esto con la prioridad del jugg, la defensa de la base y el apoyo al corredor.</li>
+        <li><b>Cadencia:</b> alternar patrones para no ser predecible. El motor usa objetivos y decisiones con componente aleatorio.</li>
+        <li><b>Timing:</b> una buena decisión tarde es una mala decisión. Los jugadores actúan cada paso de simulación y reaccionan a la situación.</li>
+        <li><b>Corredor sin posesión:</b> quedarse cerca de la base, no perseguir por campo rival y bloquear al corredor contrario.</li>
+        <li><b>Corredor con posesión:</b> aprovechar huecos, avisar, rodear al que corta la carrera y lanzar con prioridad a compañeros.</li>
+        <li><b>Pineos dobles:</b> pinear primero al más letal (armas cortas, escudos y duales) y controlar los tiempos de levantada.</li>
+        <li><b>Persecución:</b> con superioridad, un solo compañero persigue al corredor rival (mejor el kette); el resto controla bajas con pineos.</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>Glosario de métricas</summary>
+      <ul>
+        <li><b>Posesión:</b> segundos que cada equipo lleva el jugg. <b>Puntos/posesión:</b> eficiencia al marcar.</li>
+        <li><b>Duración media del punto:</b> segundos entre punto y punto.</li>
+        <li><b>Pineos dados/recibidos:</b> por arma; los dobles cuentan aparte.</li>
+        <li><b>Superioridad:</b> tiempo y ventanas con más jugadores activos que el rival.</li>
+        <li><b>Dominio territorial:</b> tiempo en campo rival menos tiempo en el propio.</li>
+        <li><b>Faltas de arma:</b> sanciones por fuerza desmesurada (5 piedras; 15 % graves).</li>
+        <li><b>IC 95 %:</b> intervalo de confianza Wilson; si no se solapa entre equipos, la diferencia es clara.</li>
+      </ul>
+    </details>
+
+    <details>
+      <summary>Novedades v3.1</summary>
+      <ul>
+        <li>Lotes troceados con barra de progreso y botón Cancelar (la pestaña ya no se congela).</li>
+        <li>Historial persistente en el navegador, con exportación y borrado.</li>
+        <li>Semilla del partido visual: reproducible y editable.</li>
+        <li>Validación de escenarios y configuraciones antes de simular o importar.</li>
+        <li>Comparador A/B con IC de la diferencia y aviso de muestra pequeña.</li>
+        <li>Exportación PNG del campo y de las gráficas.</li>
+        <li>Atajos: espacio (pausa), ←/→ (±5 s), R (reiniciar partido), Esc (cerrar ficha).</li>
+        <li>Mejoras de accesibilidad (aria, foco visible, menos movimiento) y glosario.</li>
+      </ul>
+    </details>
+  </aside>
+
+  <main>
+    <div class="fieldWrap">
+      <canvas id="field" width="960" height="480" role="application" tabindex="0" aria-label="Campo de juego interactivo: pulsa un jugador para ver su ficha"></canvas>
+      <div class="legend">
+        <span><b>Letras:</b> C corredor · K kette · M mandoble · Q Q-tip · S stab · E escudo · D duales</span>
+        <span><b>Jugg:</b> <span style="color:var(--gold)">●</span></span>
+        <span><b>Remador:</b> anillo ámbar discontinuo</span>
+        <span><b>Pineo:</b> tether ámbar + PIN</span>
+        <span><b>Pineo doble:</b> tether naranja + 2P</span>
+        <span><b>Lucha de corredores:</b> aspa naranja</span>
+        <span><b>Zona exterior:</b> línea discontinua</span>
+        <span><b>Remada:</b> flecha del jugg</span>
+        <span><b>Arrodillado:</b> cuadrado gris con cuenta</span>
+        <span><b>Orientación:</b> línea corta del jugador</span>
+        <span><b>Selección:</b> anillo dorado</span>
+      </div>
+      <canvas id="tlEvents" class="tlEvents" width="800" height="18" title="Marcadores de eventos: clic para saltar"></canvas>
+      <div class="tlFilters">
+        <label><input type="checkbox" id="fPoint" checked onchange="drawTimelineEvents()"> Punto</label>
+        <label><input type="checkbox" id="fPin" checked onchange="drawTimelineEvents()"> Pineo</label>
+        <label><input type="checkbox" id="fFight" checked onchange="drawTimelineEvents()"> Lucha</label>
+        <label><input type="checkbox" id="fRow" checked onchange="drawTimelineEvents()"> Remada</label>
+        <label><input type="checkbox" id="fFoul" checked onchange="drawTimelineEvents()"> Falta</label>
+        <label><input type="checkbox" id="fDown" checked onchange="drawTimelineEvents()"> Derribo</label>
+      </div>
+      <div class="timeline">
+        <button class="sec tlBtn" onclick="seekRelative(-5)" title="Retroceder 5 s">⏪</button>
+        <button class="sec tlBtn" id="tlPlay" onclick="togglePause()" title="Pausa / reanudar">⏸</button>
+        <button class="sec tlBtn" onclick="seekRelative(5)" title="Avanzar 5 s">⏩</button>
+        <input type="range" id="tlSlider" min="0" max="720" value="0" step="0.5" oninput="seekFromSlider(this.value)" title="Saltar a un momento del partido">
+        <span id="tlTime">0:00</span>
+      </div>
+      <div id="playerInfo" class="playerInfo">Pincha un jugador en el campo para ver su ficha.</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="v" id="stT1">–</div><div class="k">Victorias Eq.1</div></div>
+      <div class="stat"><div class="v" id="stT2">–</div><div class="k">Victorias Eq.2</div></div>
+      <div class="stat"><div class="v" id="stTie">–</div><div class="k">Empates</div></div>
+      <div class="stat"><div class="v" id="stPts1">–</div><div class="k">Pts medios Eq.1</div></div>
+      <div class="stat"><div class="v" id="stPts2">–</div><div class="k">Pts medios Eq.2</div></div>
+    </div>
+    <div class="ciLine" id="ciLine">El intervalo de confianza aparecerá tras el primer lote.</div>
+
+    <div class="charts">
+      <div class="chartBox"><h3>Victorias por equipo</h3><canvas class="chart" id="winChart" width="420" height="210"></canvas></div>
+      <div class="chartBox"><h3>Puntos por simulación</h3><canvas class="chart" id="scoreChart" width="420" height="210"></canvas></div>
+    </div>
+
+    <div class="chartBox metricsBox">
+      <div class="metricsHead">
+        <h3>Métricas del último lote</h3>
+        <div style="display:flex;gap:6px">
+          <button class="sec" onclick="exportCSV()" title="Métricas agregadas del lote">⬇ CSV métricas</button>
+          <button class="sec" onclick="exportMatchesCSV()" title="Una fila por partido del último lote">⬇ CSV partidos</button>
+          <button class="sec" onclick="exportBatchJSON()" title="Configuración, agregado y todos los partidos en JSON">⬇ JSON lote</button>
+          <button class="sec" onclick="exportFieldPNG()" title="Descargar el campo como imagen PNG">⬇ PNG campo</button>
+          <button class="sec" onclick="exportChartsPNG()" title="Descargar las gráficas como PNG">⬇ PNG gráficas</button>
+        </div>
+      </div>
+      <div id="metricsTable" class="metrics">Ejecuta un lote para ver métricas.</div>
+    </div>
+
+    <div class="analysisGrid">
+      <div class="chartBox analysisBox">
+        <h3>Comparador A/B</h3>
+        <div class="row">
+          <select id="abA" title="Experimento A"></select>
+          <select id="abB" title="Experimento B"></select>
+          <button class="sec" onclick="renderAB()" title="Comparar los dos experimentos">Comparar</button>
+        </div>
+        <div id="abResult" class="miniTable">Necesitas al menos dos experimentos en el historial.</div>
+      </div>
+
+      <div class="chartBox analysisBox">
+        <h3>Barrido de parámetros</h3>
+        <p class="help">Varía un parámetro del Equipo 1 (el resto no cambia) y mide su % de victorias en cada valor. La línea vertical de cada punto es el IC 95 %.</p>
+        <div class="sweepGrid">
+          <label class="mini"><span>Parámetro (Eq1)</span>
+            <select id="sweepParam" onchange="sweepDefaults()" title="Parámetro que se modifica en el Equipo 1">
+              <option value="expEq1">Expertise de los armados</option>
+              <option value="speedArmedEq1">Velocidad de los armados</option>
+              <option value="speedRunnerEq1">Velocidad del corredor</option>
+              <option value="ketteAccEq1">Precisión del kette (×)</option>
+            </select></label>
+          <label class="mini"><span>Mínimo</span><input type="number" id="sweepMin" value="0" step="0.1" title="Valor mínimo"></label>
+          <label class="mini"><span>Máximo</span><input type="number" id="sweepMax" value="6" step="0.1" title="Valor máximo"></label>
+          <label class="mini"><span>Puntos</span><input type="number" id="sweepSteps" value="7" min="2" max="12" title="Número de puntos de la curva"></label>
+          <label class="mini"><span>Partidos/punto</span><input type="number" id="sweepRuns" value="20" min="1" max="100" title="Partidos por punto"></label>
+          <button class="sec" onclick="runSweep()" title="Ejecutar el barrido">Ejecutar barrido</button>
+        </div>
+        <canvas id="sweepChart" class="chart" width="600" height="220"></canvas>
+        <div id="sweepInfo" class="miniTable">Elige el parámetro y ejecuta el barrido.</div>
+      </div>
+
+      <div class="chartBox analysisBox">
+        <h3>Torneo round-robin</h3>
+        <p class="help">Enfrenta todos los escenarios guardados y la configuración actual entre sí, ida y vuelta, usando el Equipo 1 de cada uno. Gana quien más victorias suma; desempata la diferencia de puntos.</p>
+        <label>Partidos por enfrentamiento y lado</label>
+        <div class="row">
+          <input type="number" id="tourRuns" value="5" min="1" max="50" title="Partidos por enfrentamiento y lado">
+          <button class="sec" onclick="runTournament()" title="Enfrenta todos los escenarios guardados">Jugar torneo</button>
+        </div>
+        <div id="tourResult" class="miniTable">Guarda al menos dos escenarios para jugar un torneo.</div>
+      </div>
+
+      <div class="chartBox analysisBox">
+        <h3>Comparar con un partido real</h3>
+        <p class="help">El simulador no procesa vídeo: compara las métricas que salen de analizarlo (puntos, posesión, pineos, duelos…) con las del último lote simulado.</p>
+        <button class="sec" onclick="document.getElementById('videoFile').click()" title="Importar las métricas de un partido real en JSON">Importar métricas (JSON)</button>
+        <button class="sec" onclick="downloadVideoTemplate()" title="Descargar un JSON de ejemplo con el formato esperado">⬇ Plantilla</button>
+        <input type="file" id="videoFile" accept=".json,application/json" style="display:none" onchange="importVideoAnalysis(this.files[0])">
+        <details class="jsonHelp">
+          <summary>Formato esperado</summary>
+          <pre>{
+  "titulo": "Final · Madrid 2026",
+  "metricas": {
+    "puntos": [12, 9],
+    "posesion_s": [95, 88],
+    "duracion_media_punto_s": 12.5,
+    "pineos_dobles": 4,
+    "remadas": 18,
+    "faltas_arma": 2,
+    "duelos": { "kette": { "ganados": 9, "perdidos": 2 } }
+  }
+}</pre>
+          <p>Se aceptan claves en español o inglés (p. ej. <code>points</code> por <code>puntos</code>). Las claves que falten se ignoran.</p>
+        </details>
+        <div id="videoResult" class="miniTable">Ejecuta un lote y luego importa el JSON del partido real.</div>
+      </div>
+    </div>
+
+    <div class="historyBox">
+      <div class="historyHead">
+        <h3 style="margin:0;font-size:13px">Historial de experimentos</h3>
+        <div style="display:flex;gap:6px">
+          <button class="sec" onclick="exportHistory()" title="Descargar el historial en JSON">⬇ Historial</button>
+          <button class="sec" onclick="clearHistory()" title="Borrar el historial guardado">Borrar</button>
+        </div>
+      </div>
+      <table id="historyTable">
+        <thead><tr><th>#</th><th>Sims</th><th>Duración</th><th>Eq.1</th><th>Eq.2</th><th>Vic.1</th><th>Vic.2</th><th>Empates</th><th>IC 95%</th><th>Ganador</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </main>
+</div>
+
+<script>
+/* =====================================================================
+   SIMULADOR JUGGER v2 — MOTOR (independiente del DOM)
+   ===================================================================== */
+
+const FIELD_L = 40;      // metros (dirección de ataque)
+const FIELD_W = 20;      // metros (ancho)
+const FIELD_MARGIN = 2;  // metros visibles fuera del campo
+const OUT_LIMIT = FIELD_MARGIN - 0.3; // hasta dónde se puede salir
+const OUT_GRACE = 0.8;   // s fuera del campo antes de la penalización de 5
+const SC = 20;           // px por metro -> campo 800x400 + márgenes = 880x480
+const PIEDRA = 1.5;      // segundos por piedra
+const PIN_MAX = 3.0;     // s máx. que un pinador mantiene el pineo antes de soltar
+const PIN_CD = 2.5;      // s de descanso antes de volver a pinear
+const PIN_TOTAL_MAX = 6.0; // s máx. que un jugador puede estar pineado (evita bloqueo)
+const PIN_WINDOW = 3;    // piedras restantes a partir de las que se busca pinear (aprovechar el tiempo antes)
+
+const LOADOUTS = {
+  corredor: {label:'Corredor', range:0.0,  acc:0.00, block:0.10, swing:99,  row:0.0,  danger:0.50, canPin:false, letter:'C'},
+  kette:    {label:'Kette',    range:3.0,  acc:0.90, block:0.15, swing:1.40,row:3.0,  danger:0.95, canPin:false, letter:'K'},
+  mandoble: {label:'Mandoble', range:1.40, acc:0.80, block:0.18, swing:1.00,row:10.0, danger:0.90, canPin:true,  letter:'M'},
+  qtrip:    {label:'Q-tip',    range:1.40, acc:0.85, block:0.22, swing:0.95,row:10.0, danger:0.85, canPin:true,  letter:'Q'},
+  stab:     {label:'Stab',     range:1.10, acc:0.90, block:0.36, swing:0.80,row:10.0, danger:0.80, canPin:true,  letter:'S'},
+  escudo:   {label:'Escudo',   range:0.85, acc:0.86, block:0.40, swing:0.80,row:10.0, danger:0.70, canPin:true,  letter:'E'},
+  duales:   {label:'Duales',   range:0.85, acc:0.86, block:0.38, swing:0.78,row:10.0, danger:0.88, canPin:true,  letter:'D'}
+};
+const SPEED = {
+  corredor:6.5, kette:5.6, mandoble:4.8, qtrip:5.0, stab:5.3, escudo:4.6, duales:5.2
+};
+// Media de velocidad de los jugadores armados (km/h), referencia para el regulador.
+const ARMED_AVG_KMH = (['kette','mandoble','qtrip','stab','escudo','duales']
+  .reduce((s,k)=>s+SPEED[k],0)/6) * 3.6;
+const STYLES = ['aggressive','defensive','balanced','support','rush'];
+const STYLE_LABEL = {
+  aggressive:'Agresivo', defensive:'Defensivo', balanced:'Equilibrado',
+  support:'Apoyo', rush:'Presión'
+};
+const STYLE_DESC = {
+  aggressive:'Más velocidad y ataque, menos defensa.',
+  defensive:'Más bloqueo, algo menos de ataque y velocidad.',
+  balanced:'Sin ventajas ni desventajas.',
+  support:'Prioriza bloquear y ayudar; algo más lento.',
+  rush:'Máxima velocidad y presión, defensa baja.'
+};
+const STYLE_MOD = {
+  aggressive:{speed:1.005, acc:1.06, block:0.96, swing:0.94},
+  defensive: {speed:1.005, acc:0.98, block:1.10, swing:1.02},
+  balanced:  {speed:1.000, acc:1.00, block:1.00, swing:1.00},
+  support:   {speed:1.000, acc:0.99, block:1.06, swing:1.00},
+  rush:      {speed:1.015, acc:1.02, block:0.93, swing:0.97}
+};
+
+/* -------- roles específicos (teoría PlayJugger) -------- */
+const ROLES = ['zonear','antiquete','escolta_kette','escolta_antikette','libero','matar'];
+const KETTE_ROLES = ['zonear','matar'];   // el kette solo puede zonear o matar
+const RUNNER_ROLES = ['correr','apoyar'];
+const ROLE_LABEL = {
+  zonear:'Zonear', antiquete:'Antiquete', escolta_kette:'Escolta kette',
+  escolta_antikette:'Escolta antiquete', libero:'Líbero', matar:'Matar',
+  correr:'Correr', apoyar:'Apoyar'
+};
+const ROLE_DESC = {
+  zonear:'Amenaza a los rivales más cercanos: 3 desde un carril interior (L2/L3) y 1 desde un exterior. Ideal para kettes.',
+  matar:'Kette asesino: mata al rival de su misma línea; después sigue la prioridad de pineo, pero para derribar. Rinde mejor en carriles exteriores.',
+  antiquete:'Frena al kette rival y gana tiempo sin arriesgar.',
+  escolta_kette:'Se pega al kette para protegerlo e interceptar amenazas.',
+  escolta_antikette:'Se pega al antiquete y lo apoya en su trabajo.',
+  libero:'Libre: ataca si hay ventaja, defiende si no la hay.',
+  correr:'Busca el jugg y marca; retrocede sin apoyo.',
+  apoyar:'Acompaña la jugada cerca de la línea y recibe lanzamientos.'
+};
+/* Rol por defecto según el arma (se puede cambiar a mano) */
+const DEFAULT_ROLE = {
+  kette:'zonear', escudo:'antiquete', duales:'antiquete',
+  mandoble:'libero', qtrip:'libero', stab:'libero'
+};
+/* Niveles de expertise con el arma (por defecto, competente = neutro) */
+const EXP_LEVELS = [
+  {label:'Novato',     acc:0.85, swing:1.15, block:0.85},
+  {label:'Aprendiz',   acc:0.90, swing:1.10, block:0.90},
+  {label:'Básico',     acc:0.95, swing:1.05, block:0.95},
+  {label:'Competente', acc:1.00, swing:1.00, block:1.00},
+  {label:'Avanzado',   acc:1.05, swing:0.95, block:1.05},
+  {label:'Experto',    acc:1.10, swing:0.90, block:1.10},
+  {label:'Élite',      acc:1.15, swing:0.85, block:1.15}
+];
+const DEFAULT_EXP = 3; // competente
+
+/* Facilidad para mantener la distancia (kiting). El kette es el mejor. */
+const KITE_FACTOR = {
+  kette:0.62, mandoble:0.86, qtrip:0.88, stab:0.88, escudo:0.58, duales:0.62
+};
+
+const BASE = [ {x:2,y:10}, {x:FIELD_L-2,y:10} ];   // base propia de cada equipo
+const CENTER = {x:FIELD_L/2, y:FIELD_W/2};
+const LANE_Y = [2.5, 7.5, 12.5, 17.5];             // 4 carriles
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function angleDiff(a,b){ let d=a-b; while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2; return d; }
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function makeRng(seed){let s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
+function styleOf(s){return STYLE_MOD[s]||STYLE_MOD.balanced;}
+
+/* -------- creación de jugadores -------- */
+function createPlayer(team, idx, cfg, rand, speedCfg){
+  const lo = LOADOUTS[cfg.loadout] || LOADOUTS.corredor;
+  const st = styleOf(cfg.style);
+  // Velocidades en km/h (picos de equipos top): 22-27 corredores, 16-21 armados.
+  // La velocidad base por arma ya cae dentro de esos rangos; los deslizadores
+  // permiten regularla en conjunto.
+  const runner = cfg.loadout==='corredor';
+  const exp = EXP_LEVELS[clamp(cfg.exp==null?DEFAULT_EXP:cfg.exp, 0, EXP_LEVELS.length-1)];
+  let kmh = SPEED[cfg.loadout] * 3.6;
+  if(speedCfg){
+    if(runner) kmh = speedCfg.runner;
+    else kmh *= speedCfg.armed / ARMED_AVG_KMH;
+  }
+  // Velocidad individual: si se fija, manda sobre la global.
+  const speed = (cfg.speedKmh>0)
+    ? cfg.speedKmh/3.6
+    : (kmh/3.6) * st.speed * (0.94 + rand()*0.12);
+  return {
+    team, idx,
+    reserve: !!cfg.reserve,      // sexto jugador: solo entra por sanción grave
+    activeNow: !cfg.reserve,     // false mientras está en el banquillo
+    loadout: cfg.loadout,
+    style: cfg.style,
+    lane: cfg.lane || 0,
+    runner,
+    role: runner ? (cfg.role || 'correr') : (cfg.role || DEFAULT_ROLE[cfg.loadout] || 'libero'),
+    skill: 0.85 + rand()*0.30,               // 0.85 - 1.15
+    exp: runner ? -1 : clamp(cfg.exp==null?DEFAULT_EXP:cfg.exp, 0, EXP_LEVELS.length-1),
+    speed,
+    range: lo.range,
+    acc: lo.acc * st.acc * (runner?1:exp.acc) * (cfg.accMult||1),
+    block: lo.block * st.block * (runner?1:exp.block) * (cfg.blockMult||1),
+    swing: lo.swing * st.swing * (runner?1:exp.swing) * (cfg.swingMult||1),
+    rowDist: lo.row,
+    danger: lo.danger,
+    canPin: lo.canPin,
+    kite: KITE_FACTOR[cfg.loadout] || 0.7,
+    strafeDir: rand()<0.5?-1:1,
+    facing: team===0 ? 0 : Math.PI,   // orientación (rad)
+    x:0, y:0,
+    state:'active',          // active | down | bench
+    penalty:0,               // piedras restantes
+    pinned:false,
+    pinnedBy:null,
+    threatenedBy:null,       // rival que me amenaza para pineo doble
+    doublePinTarget:null,    // caído al que amenazo mientras otro pinea
+    freeHitTarget:null,      // objetivo con golpe de ventaja al levantarse
+    freeHitT:0,
+    riseThreat:null,         // quién me amenazaba al levantarme
+    postRisePlan:null,       // 'attackPinner' | 'escape' | 'field'
+    postRiseT:0,
+    needsRise:false,
+    outT:0,                  // s fuera del campo
+    outFetch:false,          // recogió el jugg fuera y debe volver
+    fighting:null,           // otro corredor en lucha
+    fightCd:0,
+    stunT:0,                 // aturdimiento tras perder el jugg en la lucha
+    sitOutNext:false,        // falta grave: empieza abajo el siguiente punto
+    cooldown:0,
+    rowCd:0,
+    throwCd:0,
+    swinging:0,
+    rowExposed:0,
+    carrying:false,
+    pinTime:0,               // s que lleva pineando (pinador)
+    pinCd:0,                 // descanso antes de volver a pinear
+    pinHeld:0,               // s que lleva pineado (pineado)
+    pinLocked:false,         // ya no se le puede pinear en esta caída
+    pinCounted:false,        // ya contado en las métricas de este derribo
+    doubleCounted:false      // ya contado como pineo doble
+  };
+}
+
+/* -------- partido -------- */
+class Match {
+  constructor(cfg1, cfg2, opts, seed){
+    this.opts = Object.assign({duration:720, winType:'diff', winValue:10, tiebreak:'none'}, opts||{});
+    this.rand = makeRng(seed==null?(Math.random()*1e9)|0:seed);
+    this.players = [];
+    cfg1.forEach((c,i)=>this.players.push(createPlayer(0,i,c,this.rand,this.opts.speed)));
+    cfg2.forEach((c,i)=>this.players.push(createPlayer(1,i,c,this.rand,this.opts.speed)));
+    this.score=[0,0];
+    this.t=0;
+    this.piedraIndex=0;
+    this.finished=false;
+    this.golden=false;            // desempate a punto de oro
+    this.events=[];               // eventos para los marcadores de la timeline
+    this.pause=0;
+    this.stats=this.newStats();
+    this.jugg={x:CENTER.x,y:CENTER.y,state:'free',carrier:null,vx:0,vy:0,tx:0,ty:0,airT:0};
+    this.rowers=[null,null];
+    this.chasers=[null,null];
+    this.resetPoint();
+  }
+
+  startPos(p){
+    // Los carriles se ven desde cada equipo: el carril 1 del equipo 2 es el de abajo.
+    const li = p.team===0 ? (p.lane-1) : (4-p.lane);
+    const laneY = p.lane ? LANE_Y[clamp(li,0,3)] : FIELD_W/2;
+    // Cada punto empieza en el borde del campo, repartidos por carriles.
+    if(p.team===0){ p.x = 0; p.y = laneY; }
+    else          { p.x = FIELD_L; p.y = laneY; }
+  }
+
+  resetPoint(){
+    // Rotación de reservas: la reserva entra por un titular que debe empezar
+    // abajo por falta grave. Sin sanción, sigue en el banquillo.
+    for(const team of [0,1]){
+      const roster=this.players.filter(p=>p.team===team);
+      const reserve=roster.find(p=>p.reserve);
+      const field=roster.filter(p=>!p.reserve);
+      const sitting=field.find(p=>p.sitOutNext);
+      field.forEach(p=>{ p.activeNow=true; });
+      if(reserve){
+        const ketteBusy=field.some(p=>p!==sitting && p.loadout==='kette');
+        const conflict=reserve.loadout==='kette' && ketteBusy;
+        if(sitting && !reserve.sitOutNext && !conflict){
+          reserve.activeNow=true; reserve.lane=sitting.lane;
+          sitting.activeNow=false; sitting.sitOutNext=false;
+        } else {
+          reserve.activeNow=false;
+          if(reserve.sitOutNext) reserve.sitOutNext=false; // ya cumplió su punto de descanso
+        }
+      }
+    }
+    for(const p of this.players){
+      if(!p.activeNow){
+        p.state='bench'; p.carrying=false; p.pinned=false; p.pinnedBy=null;
+        p.penalty=0; p.fighting=null; p.outT=0; p.outFetch=false;
+        continue;
+      }
+      this.startPos(p);
+      p.state='active'; p.penalty=0; p.pinned=false; p.pinnedBy=null; p.needsRise=false;
+      p.cooldown=0; p.rowCd=0; p.throwCd=0; p.swinging=0; p.rowExposed=0; p.carrying=false;
+      p.pinTime=0; p.pinCd=0; p.pinHeld=0; p.pinLocked=false; p.pinCounted=false; p.doubleCounted=false;
+      p.outT=0; p.outFetch=false; p.fighting=null; p.fightCd=0; p.stunT=0; p.freeHitT=0; p.postRiseT=0;
+      p.facing = p.team===0 ? 0 : Math.PI;
+      // falta grave: empieza el punto abajo
+      if(p.sitOutNext){ p.sitOutNext=false; p.state='down'; p.penalty=5; }
+    }
+    this.jugg={x:CENTER.x,y:CENTER.y,state:'free',carrier:null,vx:0,vy:0,tx:0,ty:0,airT:0,golden:this.golden};
+    this.rowers=[null,null];
+    this.chasers=[null,null];
+    this.fightClock=0; this.fightTime=0;
+    this.floaters=[];
+    this.stats.pointStart=this.t;
+    this.stats.lastCarrierTeam=null;
+    this.pause = 0.4;
+  }
+
+  /* Registro de eventos para la franja de la timeline. */
+  logEvent(type, team, text, x, y){
+    this.events.push({t:this.t, type, team, text, x, y});
+  }
+
+  /* ---------- métricas de partido ---------- */
+  newStats(){
+    return {
+      duels:{}, pinsGiven:{}, pinsReceived:{},
+      doublePins:0,
+      possession:[0,0],
+      rows:0, rowDist:0,
+      pointTimes:[], pointStart:0,
+      possessions:[0,0],
+      advTime:[0,0], advWindows:[0,0], advPoints:[0,0],
+      thirdTime:[[0,0,0],[0,0,0]],
+      weaponFouls:0, weaponGraves:0,
+      lastCarrierTeam:null, _adv0:false, _adv1:false
+    };
+  }
+  trackStats(dt){
+    const S=this.stats;
+    for(const p of this.players){
+      if(p.state!=='active') continue;
+      const zone=p.x < FIELD_L/3 ? 0 : (p.x < 2*FIELD_L/3 ? 1 : 2);
+      S.thirdTime[p.team][zone]+=dt;
+    }
+    const c=this.jugg.carrier;
+    if(c){
+      S.possession[c.team]+=dt;
+      if(S.lastCarrierTeam!==c.team){ S.possessions[c.team]++; S.lastCarrierTeam=c.team; }
+    } else if(this.jugg.state==='free') S.lastCarrierTeam=null;
+    const a0=this.activeCount(0), a1=this.activeCount(1);
+    if(a0>a1){ if(!S._adv0){ S.advWindows[0]++; S._adv0=true; } S.advTime[0]+=dt; } else S._adv0=false;
+    if(a1>a0){ if(!S._adv1){ S.advWindows[1]++; S._adv1=true; } S.advTime[1]+=dt; } else S._adv1=false;
+  }
+  statsSummary(){
+    const S=this.stats;
+    const avgPoint = S.pointTimes.length ? S.pointTimes.reduce((a,b)=>a+b,0)/S.pointTimes.length : 0;
+    return {
+      duels:JSON.parse(JSON.stringify(S.duels)),
+      pinsGiven:Object.assign({},S.pinsGiven), pinsReceived:Object.assign({},S.pinsReceived),
+      doublePins:S.doublePins,
+      possession:S.possession.slice(),
+      rows:S.rows, rowDist:S.rowDist,
+      avgPoint,
+      possessions:S.possessions.slice(),
+      pointsPerPossession:[
+        S.possessions[0]?this.score[0]/S.possessions[0]:0,
+        S.possessions[1]?this.score[1]/S.possessions[1]:0
+      ],
+      advTime:S.advTime.slice(), advWindows:S.advWindows.slice(), advPoints:S.advPoints.slice(),
+      weaponFouls:S.weaponFouls, weaponGraves:S.weaponGraves,
+      // dominio territorial: tiempo en campo rival menos tiempo en campo propio
+      territorial:[
+        S.thirdTime[0][2]-S.thirdTime[0][0],
+        S.thirdTime[1][0]-S.thirdTime[1][2]
+      ]
+    };
+  }
+
+  alive(team){ return this.players.filter(p=>p.team===team && p.state==='active'); }
+  enemiesOf(p){ return this.players.filter(q=>q.team!==p.team); }
+  rivalBase(team){ return BASE[1-team]; }   // base donde marca
+  ownBase(team){ return BASE[team]; }
+
+  priorityWeight(enemy){
+    if(enemy.runner && this.jugg.carrier===enemy) return 100; // jugg SIEMPRE
+    if(enemy.loadout==='kette') return 48 + enemy.skill*8;
+    if(enemy.loadout==='duales') return 40;
+    if(enemy.loadout==='mandoble' || enemy.loadout==='qtrip') return 36;
+    if(enemy.runner) return 9;
+    return 24;
+  }
+
+  /* --- lectura táctica del campo --- */
+  activeCount(team){ return this.players.filter(p=>p.team===team && p.state==='active').length; }
+
+  localBalance(p, radius){
+    let allies=0, enemies=0;
+    for(const q of this.players){
+      if(q.state!=='active' || q===p) continue;
+      if(dist(p,q)>radius) continue;
+      if(q.team===p.team) allies++; else enemies++;
+    }
+    return allies - enemies;
+  }
+
+  /* Actitud ofensiva/defensiva: números locales + estilo + rol (teoría PlayJugger) */
+  attitude(p){
+    let base = 0;
+    if(p.style==='aggressive' || p.style==='rush') base += 1;
+    if(p.style==='defensive' || p.style==='support') base -= 1;
+    if(p.role==='antiquete') base -= 1;
+    if(p.role==='zonear') base += 1;
+    if(p.role==='matar') base += 1;
+    const score = this.localBalance(p, 7) + base;
+    return score > 0 ? 'offensive' : (score < 0 ? 'defensive' : 'neutral');
+  }
+
+  /* Compañero al que escolta un jugador según su rol de escolta */
+  escortAlly(p){
+    const allies = this.players.filter(q=>q.team===p.team && q!==p && !q.runner);
+    const nearest = ()=>{ let best=null, bd=1e9; for(const q of allies){ if(q.state!=='active') continue; const d=dist(p,q); if(d<bd){bd=d;best=q;} } return best; };
+    if(p.role==='escolta_kette'){
+      return allies.find(q=>q.loadout==='kette') || allies.find(q=>q.role==='zonear') || nearest();
+    }
+    if(p.role==='escolta_antikette'){
+      return allies.find(q=>q.role==='antiquete') || allies.find(q=>q.loadout==='kette') || nearest();
+    }
+    const kette = allies.find(q=>q.loadout==='kette');
+    if(kette) return kette;
+    return nearest();
+  }
+  isEscort(p){ return p.role==='escolta_kette' || p.role==='escolta_antikette'; }
+
+  chooseTarget(p){
+    let best=null, bestScore=-1;
+    const carrier = this.jugg.carrier;
+    // Matar (kette): primero el rival de su misma línea (el que tiene delante);
+    // si no hay, el orden de prioridad de pineo (peligro y cercanía), pero para derribar.
+    if(p.role==='matar'){
+      const inLane = this.enemiesOf(p).filter(e=>e.state==='active' && e.outT<=0 && !e.runner && e.lane===5-p.lane &&
+        (p.team===0 ? e.x>=p.x-0.5 : e.x<=p.x+0.5));
+      if(inLane.length){
+        inLane.sort((a,b)=>dist(p,a)-dist(p,b));
+        return inLane[0];
+      }
+      const prio = this.enemiesOf(p).filter(e=>e.state==='active' && e.outT<=0)
+        .sort((a,b)=> (this.priorityWeight(b)-this.priorityWeight(a)) || (dist(p,a)-dist(p,b)));
+      return prio[0] || null;
+    }
+    for(const e of this.enemiesOf(p)){
+      if(e.state!=='active' || e.outT>0) continue;
+      const d = dist(p,e);
+      let w = this.priorityWeight(e);
+
+      // El portador del jugg es siempre lo más urgente.
+      if(e===carrier){
+        // Solo un perseguidor por equipo (teoría: "usa tu cadena y deja
+        // atrás a quienes controlan las bajas con pineos").
+        if(this.chasers && this.chasers[p.team]===p) w = 200;
+        else w = Math.max(w, 35);
+      }
+
+      // El antiquete existe para frenar al kette rival.
+      if(p.role==='antiquete' && e.loadout==='kette') w += 70;
+      // El escolta se centra en quien amenaza a su protegido.
+      if(this.isEscort(p)){
+        const ally = this.escortAlly(p);
+        if(ally) w += Math.max(0, 34 - dist(e,ally)*4);
+      }
+      // Zonear: amenaza a los rivales más cercanos (3 en carril interior, 1 en exterior).
+      if(p.role==='zonear'){
+        if(this.zoneEnemies(p).includes(e)) w += this.interiorLane(p) ? 30 : 12;
+      }
+      // El líbero prefiere al rival más peligroso que esté cerca.
+      if(p.role==='libero') w += e.danger*6;
+
+      const s = w / (1 + d*0.12);
+      if(s>bestScore){ bestScore=s; best=e; }
+    }
+    return best;
+  }
+
+  /* --- zonear: rivales que amenaza según el carril ---
+     Desde un carril interior (L2/L3) el kette cubre los dos carriles
+     contiguos y amenaza a 3 rivales; desde un exterior (L1/L4) solo a 1. */
+  zoneEnemies(p){
+    const max = this.interiorLane(p) ? 3 : 1;
+    return this.enemiesOf(p).filter(e=>e.state==='active')
+      .sort((a,b)=>dist(p,a)-dist(p,b)).slice(0,max);
+  }
+  zoneObjective(p){
+    const z=this.zoneEnemies(p);
+    if(!z.length) return {x:CENTER.x, y:CENTER.y, engage:false};
+    const cx=z.reduce((s,e)=>s+e.x,0)/z.length;
+    const cy=z.reduce((s,e)=>s+e.y,0)/z.length;
+    const dir = p.team===0 ? 1 : -1;
+    // Colocarse amenazando al grupo sin meterse dentro de él.
+    return {x:clamp(cx - dir*1.4, 1, FIELD_L-1), y:clamp(cy, 1, FIELD_W-1), engage:false, zone:true};
+  }
+  interiorLane(p){ return p.lane===2 || p.lane===3; }
+
+  /* Apoyo real alrededor del corredor (aliados cerca - rivales cerca) */
+  runnerSupport(p){
+    let allies=0, enemies=0;
+    for(const q of this.players){
+      if(q.state!=='active' || q===p) continue;
+      if(q.team===p.team){ if(dist(p,q)<9) allies++; }
+      else { if(dist(p,q)<7) enemies++; }
+    }
+    return allies - enemies;
+  }
+  runnerEscort(p){
+    let n=0;
+    for(const q of this.players){
+      if(q.team!==p.team || q===p || q.state!=='active') continue;
+      if(dist(p,q)<7) n++;
+    }
+    return n;
+  }
+
+  /* --- movimiento del corredor: nunca se queda parado --- */
+  bailOutTarget(p){
+    const edges=[
+      {d:p.x,                x:-OUT_LIMIT+0.2, y:p.y},
+      {d:FIELD_L-p.x,        x:FIELD_L+OUT_LIMIT-0.2, y:p.y},
+      {d:p.y,                x:p.x, y:-OUT_LIMIT+0.2},
+      {d:FIELD_W-p.y,        x:p.x, y:FIELD_W+OUT_LIMIT-0.2}
+    ].sort((a,b)=>a.d-b.d)[0];
+    return {x:clamp(edges.x,-OUT_LIMIT,FIELD_L+OUT_LIMIT),
+            y:clamp(edges.y,-OUT_LIMIT,FIELD_W+OUT_LIMIT), engage:false, bailOut:true};
+  }
+  runnerObjective(p){
+    const dir = p.team===0 ? 1 : -1;
+    const own = this.ownBase(p.team), rival = this.rivalBase(p.team);
+    const adv = this.activeCount(p.team) - this.activeCount(1-p.team);
+    const support = this.runnerSupport(p);
+    const carrier = this.jugg.carrier;
+
+    // El jugg está fuera: el corredor va a por él (no se le penaliza la salida).
+    if(this.juggOutside() && !p.carrying){
+      return {x:this.jugg.x, y:this.jugg.y, engage:false, fetch:true};
+    }
+
+    // 1) Lleva el jugg: portador táctico
+    if(p.carrying){
+      // ¿Hay un arma rival por delante que me corta la carrera?
+      let block=null, bd=1e9;
+      for(const e of this.enemiesOf(p)){
+        if(e.state!=='active' || e.runner) continue;
+        if((e.x-p.x)*dir > -0.5 && Math.abs(e.y-p.y) < 5){
+          const d=dist(p,e); if(d<bd){ bd=d; block=e; }
+        }
+      }
+      const escort=this.runnerEscort(p);
+      // Sin compañero que acompañe y con un palo delante: no se avanza.
+      if(block && bd<8 && escort===0){
+        const er=this.enemiesOf(p).find(e=>e.runner && e.state==='active');
+        // Como mucho, buscar la pelea con el corredor rival.
+        if(er && dist(p,er)<5) return {x:er.x, y:er.y, engage:false, fightRunner:true};
+        // Acorralado por un kette: sale del campo y acepta 5 en vez de 8.
+        if(block.loadout==='kette' && bd<4) return this.bailOutTarget(p);
+        return {x: own.x + dir*5, y: clamp(p.y + (own.y-p.y)*0.25, 1, FIELD_W-1), engage:false, retreat:true};
+      }
+      if(block && bd<6){
+        const side = p.y <= block.y ? -1 : 1;
+        return {x: rival.x, y: clamp(p.y + side*5, 1.5, FIELD_W-1.5), engage:false, evade:true};
+      }
+      if(support<0 && adv<0 && bd<10){
+        return {x: own.x + dir*7, y: clamp(p.y, 1, FIELD_W-1), engage:false, retreat:true};
+      }
+      return {x: rival.x, y: rival.y, engage:false};
+    }
+
+    // 2) El rival lleva el jugg: perseguir o cortar, nunca quedarse en base
+    if(carrier && carrier.team!==p.team){
+      const ec = carrier;
+      if(dist(p,ec)<12 || support>=0) return {x: ec.x, y: ec.y, engage:false};
+      return {x:(ec.x+own.x)/2, y:clamp((ec.y+own.y)/2, 1, FIELD_W-1), engage:false};
+    }
+
+    // 3) Un compañero lleva el jugg: acompañar por detrás
+    if(carrier && carrier.team===p.team){
+      const back = p.role==='apoyar' ? 4 : 3;
+      return {x: carrier.x - dir*back, y: clamp(carrier.y + (p.y-carrier.y)*0.2, 1, FIELD_W-1), engage:false};
+    }
+
+    // 4) Jugg libre: buscarlo o acompañar, según rol
+    if(this.jugg.state==='free'){
+      const d = dist(p, this.jugg);
+      let threat = 1e9;
+      for(const e of this.enemiesOf(p)) if(e.state==='active') threat = Math.min(threat, dist(e, this.jugg));
+      // Kette encima y sin apoyo: mejor salir y servir 5 que arriesgar 8.
+      const nearKette = this.enemiesOf(p).some(e=>e.loadout==='kette' && e.state==='active' && dist(p,e)<3 && e.outT<=0);
+      if(nearKette && support<=0) return this.bailOutTarget(p);
+      if(p.role==='apoyar'){
+        if(d<11 && (adv>=0 || threat>4)) return {x:this.jugg.x, y:this.jugg.y, engage:false};
+        return {x: this.jugg.x - dir*4, y: this.jugg.y, engage:false};
+      }
+      if(d<12 && (threat>4 || support>0)) return {x:this.jugg.x, y:this.jugg.y, engage:false};
+      // sin opción clara: patrulla activa entre su posición y el jugg
+      return {x:(p.x*0.4+this.jugg.x*0.6), y:clamp((p.y+this.jugg.y)/2,1,FIELD_W-1), engage:false};
+    }
+
+    // 5) Jugg en el aire
+    if(this.jugg.state==='air') return {x:this.jugg.tx, y:this.jugg.ty, engage:false};
+
+    // 6) Fallback: zona media, en movimiento
+    return {x: CENTER.x + dir*2, y: clamp(CENTER.y + Math.sin(this.t*0.7)*6, 1, FIELD_W-1), engage:false};
+  }
+
+  /* --- distancia óptima de combate (kiting) --- */
+  combatObjective(p, t){
+    let ideal;
+    if(p.range > t.range + 0.25)       ideal = p.range * 0.86;              // arma larga: mantener rango
+    else if(p.range < t.range - 0.25)  ideal = Math.min(p.range*0.70, t.range*0.60); // arma corta: entrar
+    else                               ideal = p.range * 0.80;
+    // La actitud no altera la distancia ideal en 1v1: evita saltos bruscos.
+    // (Los roles siguen influyendo en selección de objetivo, corredor y remada.)
+    ideal = clamp(ideal, 0.45, 3.2);
+    return {x:t.x, y:t.y, engage:true, target:t, ideal};
+  }
+
+  /* ¿Sigue vivo el corredor del equipo? */
+  ownRunnerActive(team){ return this.players.some(q=>q.team===team && q.runner && q.state==='active'); }
+
+  /* Rival caído al que merece la pena ir a pinear (ventana de pineo abierta). */
+  pinOpportunity(p){
+    let best=null, bd=1e9;
+    for(const e of this.enemiesOf(p)){
+      if(e.state!=='down' || e.pinLocked) continue;
+      if(!(e.needsRise || e.penalty<=PIN_WINDOW)) continue;
+      const d=dist(p,e);
+      if(d<bd){ bd=d; best=e; }
+    }
+    return best;
+  }
+
+  /* --- objetivo del remador: colocarse detrás del jugg ---
+     Si nuestro corredor no está vivo, se coloca para empujar el jugg hacia un
+     pineo (o hacia nuestra zona si no lo hay) en vez de mandarlo al rival. */
+  rowObjective(p){
+    const dir = p.team===0 ? 1 : -1;
+    const stand = Math.max(0.55, p.range*0.55);
+    if(!this.ownRunnerActive(p.team)){
+      const pin=this.pinOpportunity(p);
+      const tx=pin?pin.x:this.jugg.x-dir*6;
+      const ty=pin?pin.y:this.jugg.y;
+      const dx=tx-this.jugg.x, dy=ty-this.jugg.y, d=Math.hypot(dx,dy)||1;
+      return {x:this.jugg.x-dx/d*stand, y:this.jugg.y-dy/d*stand, engage:false, row:true, rowToPin:!!pin};
+    }
+    const behind = this.jugg.x - dir*stand;
+    return {x: behind, y: this.jugg.y, engage:false, row:true};
+  }
+
+  /* Asigna un remador por equipo cuando el corredor no puede ir a por el jugg */
+  updateRowers(){
+    this.rowers = [null, null];
+    if(this.jugg.state!=='free') return;
+    for(const team of [0,1]){
+      const runner = this.players.find(q=>q.team===team && q.runner && q.state==='active');
+      if(runner && dist(runner, this.jugg) < 7) continue; // el corredor va él mismo
+      let best=null, bs=1e9;
+      for(const q of this.players){
+        if(q.team!==team || q.state!=='active' || q.runner) continue;
+        let s = dist(q, this.jugg);
+        if(q.role==='antiquete') s += 4;   // prefiere frenar al kette
+        if(this.isEscort(q))     s += 2;
+        if(q.role==='libero')    s -= 2;   // el líbero es el más libre
+        if(q.role==='zonear')    s += 1;
+        if(q.role==='matar')     s += 2;   // el kette asesino no debe ir a remar
+        if(s<bs){ bs=s; best=q; }
+      }
+      this.rowers[team] = best;
+    }
+  }
+
+  /* Asigna un perseguidor por equipo para el corredor rival con jugg */
+  updateChasers(){
+    this.chasers = [null, null];
+    const c = this.jugg.carrier;
+    if(!c || !c.runner) return;
+    const team = 1 - c.team;
+    let best=null, bs=-1e9;
+    for(const q of this.players){
+      if(q.team!==team || q.state!=='active' || q.runner) continue;
+      let s = 0;
+      if(q.loadout==='kette') s += 100;   // la cadena es la mejor perseguidora
+      if(q.range >= 1.4) s += 20;
+      s -= dist(q,c)*2;
+      if(q.role==='antiquete') s -= 30;   // el antiquete debe frenar al kette rival
+      if(s>bs){ bs=s; best=q; }
+    }
+    this.chasers[team] = best;
+  }
+
+  /* objetivo de movimiento */
+  objective(p){
+    // Si está fuera del campo, solo puede volver dentro (mientras corre el margen).
+    // Si el jugg está fuera, el corredor va a por él y luego entra por el camino más corto.
+    if(p.x<-0.01 || p.x>FIELD_L+0.01 || p.y<-0.01 || p.y>FIELD_W+0.01){
+      if(p.runner && this.juggOutside()){
+        if(!p.carrying) return {x:this.jugg.x, y:this.jugg.y, engage:false, fetch:true};
+        return {x:clamp(p.x,2,FIELD_L-2), y:clamp(p.y,2,FIELD_W-2), engage:false, reenter:true};
+      }
+      // Si un kette lo tiene encima, prefiere quedarse fuera: 5 en vez de 8.
+      const kette = this.enemiesOf(p).find(e=>e.loadout==='kette' && e.state==='active' && e.outT<=0);
+      if(p.runner && kette && dist(p,kette)<4.5){
+        return {x:p.x, y:p.y, engage:false, stayOut:true};
+      }
+      return {x:clamp(p.x,2,FIELD_L-2), y:clamp(p.y,2,FIELD_W-2), engage:false, reenter:true};
+    }
+    if(p.runner) return this.runnerObjective(p);
+
+    // Reacción al levantarse tras un pineo doble.
+    if(p.postRiseT>0 && p.postRisePlan==='attackPinner' && p.riseThreat && p.riseThreat.state==='active'){
+      return this.combatObjective(p, p.riseThreat);
+    }
+    if(p.postRiseT>0 && p.postRisePlan==='escape' && p.riseThreat){
+      const d=Math.max(0.1, dist(p,p.riseThreat));
+      return {x:clamp(p.x+(p.x-p.riseThreat.x)/d*6, 1, FIELD_L-1),
+              y:clamp(p.y+(p.y-p.riseThreat.y)/d*6, 1, FIELD_W-1), engage:false, escape:true};
+    }
+
+    // El perseguidor asignado no suelta al corredor rival que lleva el jugg:
+    // si no se le frena, el rival marca. Manda sobre rol y distancia.
+    const chaseC=this.jugg.carrier;
+    if(chaseC && chaseC.runner && chaseC.state==='active' && chaseC.outT<=0 &&
+       this.chasers && this.chasers[p.team]===p){
+      return this.combatObjective(p, chaseC);
+    }
+
+    // Pineo táctico: acercarse a un caído solo cuando está a punto de levantarse.
+    if(p.canPin){
+      let pd=null, pbd=1e9;
+      for(const e of this.enemiesOf(p)){
+        if(e.state!=='down' || e.pinLocked) continue;
+        if(!(e.needsRise || e.penalty<=PIN_WINDOW)) continue;
+        const d=dist(p,e);
+        if(d<12 && d<pbd){ pbd=d; pd=e; }
+      }
+      if(pd) return {x:pd.x, y:pd.y, engage:false, pin:true};
+    }
+
+    if(this.rowers && this.rowers[p.team]===p && this.jugg.state==='free') return this.rowObjective(p);
+
+    // Escoltas: no se despegan de su protegido; solo combaten amenazas cercanas.
+    if(this.isEscort(p)){
+      const ally=this.escortAlly(p);
+      if(ally){
+        const threat=this.enemiesOf(ally).filter(e=>e.state==='active')
+          .sort((a,b)=>dist(a,ally)-dist(b,ally))[0];
+        if(threat && dist(threat,ally)<5) return this.combatObjective(p, threat);
+        if(dist(p,ally)>3.5) return {x:ally.x, y:ally.y, engage:false, escort:true};
+      }
+    }
+
+    // Zonear: en carriles interiores amenaza a los 3 rivales más cercanos.
+    if(p.role==='zonear' && this.interiorLane(p)){
+      const zt=this.chooseTarget(p);
+      if(zt && dist(p,zt)<=p.range+0.55) return this.combatObjective(p, zt);
+      return this.zoneObjective(p);
+    }
+
+    // Matar: el kette no pinea; persigue su objetivo hasta derribarlo.
+    if(p.role==='matar'){
+      const mt=this.chooseTarget(p);
+      if(mt) return this.combatObjective(p, mt);
+    }
+
+    const t = this.chooseTarget(p);
+    if(t && dist(p,t) < 17) return this.combatObjective(p, t);
+    if(this.jugg.state==='free') return {x:this.jugg.x, y:this.jugg.y, engage:false};
+    return {x:CENTER.x, y:CENTER.y, engage:false};
+  }
+
+  onPiedra(){
+    for(const p of this.players){
+      if(p.state!=='down') continue;
+      if(p.penalty>0) p.penalty--;
+      if(p.penalty<=0){
+        if(p.pinned){ p.needsRise=true; }
+        else { this.revive(p); }
+      }
+    }
+  }
+
+  revive(p){
+    // Si me levantaba con una amenaza de pineo doble encima, el rival gana
+    // un golpe de ventaja y yo decido cómo reaccionar.
+    if(p.threatenedBy && p.threatenedBy.state==='active'){
+      const th = p.threatenedBy;
+      th.freeHitTarget = p; th.freeHitT = 1.2;
+      p.riseThreat = th;
+      const dth = dist(p, th);
+      if((p.style==='aggressive' || p.style==='rush') && dth < 3.5) p.postRisePlan='attackPinner';
+      else if(dth < 2.8 && (p.style==='defensive' || p.style==='support')) p.postRisePlan='escape';
+      else p.postRisePlan='field';
+      p.postRiseT = 2.5;
+    }
+    p.threatenedBy=null;
+    p.state='active'; p.penalty=0; p.pinned=false; p.pinnedBy=null; p.needsRise=false;
+    p.pinCounted=false; p.doubleCounted=false;
+    p.cooldown=0.3; p.pinTime=0; p.pinCd=0; p.pinHeld=0; p.pinLocked=false;
+  }
+
+  downPlayer(p, penaltyOverride){
+    if(p.state==='down') return;
+    p.state='down';
+    p.penalty = penaltyOverride!=null ? penaltyOverride : ((p.loadout==='kette') ? 8 : 5);
+    p.pinned=false; p.pinnedBy=null; p.threatenedBy=null; p.doublePinTarget=null;
+    p.freeHitTarget=null; p.freeHitT=0; p.postRiseT=0;
+    p.fighting=null;
+    p.pinCounted=false; p.doubleCounted=false;
+    p.needsRise=false; p.swinging=0; p.rowExposed=0;
+    p.pinTime=0; p.pinCd=0; p.pinHeld=0; p.pinLocked=false;
+    if(p.carrying){
+      p.carrying=false;
+      this.jugg.state='free'; this.jugg.carrier=null;
+      this.jugg.x=p.x; this.jugg.y=p.y;
+    }
+    this.logEvent('down', p.team, 'derribo', p.x, p.y);
+  }
+
+  /* orden aleatorio de acción para evitar sesgo de lado */
+  shuffledOrder(){
+    const a=this.players.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j=Math.floor(this.rand()*(i+1));
+      const t=a[i]; a[i]=a[j]; a[j]=t;
+    }
+    return a;
+  }
+
+  /* pineo: asignar pinadores (con límite de tiempo para evitar bloqueos).
+     No se pinea nada más derribar: se busca el pineo cuando el rival va a
+     levantarse, para no regalar tiempo muerto. */
+  updatePins(order, dt){
+    for(const p of this.players){
+      if(p.state==='down'){ p.pinned=false; p.pinnedBy=null; }
+      p.threatenedBy=null; p.doublePinTarget=null;
+    }
+    for(const p of order){
+      if(p.state!=='active') continue;
+      if(!p.canPin) continue;              // kette no pinea
+      if(p.pinCd>0){ p.pinTime=0; continue; }
+      const downs = this.enemiesOf(p).filter(e=>
+        e.state==='down' && !e.pinned && !e.pinLocked &&
+        (e.needsRise || e.penalty<=PIN_WINDOW) &&
+        dist(p,e) <= p.range+0.35);
+      if(!downs.length){ p.pinTime=0; continue; }
+      p.pinTime += dt;
+      if(p.pinTime > PIN_MAX){ p.pinCd = PIN_CD; p.pinTime = 0; continue; }
+      downs.sort((a,b)=> (b.danger-a.danger)*10 + (dist(p,a)-dist(p,b))*0.3);
+      let max = (p.loadout==='duales') ? 2 : 1;
+      for(let i=0;i<Math.min(max,downs.length);i++){
+        downs[i].pinned=true; downs[i].pinnedBy=p;
+        if(!downs[i].pinCounted){
+          downs[i].pinCounted=true;
+          this.stats.pinsGiven[p.loadout]=(this.stats.pinsGiven[p.loadout]||0)+1;
+          this.stats.pinsReceived[downs[i].loadout]=(this.stats.pinsReceived[downs[i].loadout]||0)+1;
+          this.logEvent('pin', p.team, 'pineo', downs[i].x, downs[i].y);
+        }
+      }
+    }
+
+    // Pineo doble: un compañero libre amenaza a otro caído cercano mientras
+    // su equipo pinea a uno primero. Al levantarse, el amenazado paga la
+    // desventaja de estar entre dos.
+    for(const p of order){
+      if(p.state!=='active' || !p.canPin || p.pinTime>0) continue;
+      let best=null, bd=1e9;
+      for(const e of this.enemiesOf(p)){
+        if(e.state!=='down' || e.pinned || e.pinLocked || e.threatenedBy) continue;
+        if(!(e.needsRise || e.penalty<=PIN_WINDOW)) continue;
+        const d=dist(p,e);
+        if(d<=p.range+0.6 && d<bd){ bd=d; best=e; }
+      }
+      if(best){
+        // Solo cuenta como pineo doble si hay un compañero pineando cerca.
+        const pinnerNear = this.players.some(q=>q.team!==p.team && q.state==='down' && q.pinned && q.pinnedBy && q.pinnedBy.team===p.team && dist(q,best)<7);
+        if(pinnerNear){
+          p.doublePinTarget=best; best.threatenedBy=p;
+          if(!best.doubleCounted){ best.doubleCounted=true; this.stats.doublePins++; this.logEvent('doublepin', p.team, 'pineo doble', best.x, best.y); }
+        }
+      }
+    }
+  }
+
+  /* salida del campo: margen exterior y penalización fija de 5 */
+  juggOutside(){
+    const j=this.jugg;
+    return j.x<0 || j.x>FIELD_L || j.y<0 || j.y>FIELD_W;
+  }
+  updateOutOfBounds(dt){
+    const juggOut=this.juggOutside();
+    for(const p of this.players){
+      if(p.state!=='active'){ p.outT=0; continue; }
+      const outside = p.x < -0.01 || p.x > FIELD_L+0.01 || p.y < -0.01 || p.y > FIELD_W+0.01;
+      if(!outside){ p.outT=0; p.outFetch=false; continue; }
+      // El corredor no se penaliza si va a por un jugg que ya estaba fuera,
+      // ni mientras lo devuelve tras recogerlo fuera.
+      const fetching = p.runner && juggOut && !p.carrying;
+      const returning = p.runner && p.outFetch && p.carrying;
+      if(fetching || returning){ p.outT=0; continue; }
+      p.outT += dt;
+      if(p.outT > OUT_GRACE){ p.outT=0; this.outPenalty(p); }
+    }
+  }
+  outPenalty(p){
+    if(p.carrying){
+      p.carrying=false; this.jugg.state='free'; this.jugg.carrier=null;
+      this.jugg.x=clamp(p.x,1,FIELD_L-1); this.jugg.y=clamp(p.y,1,FIELD_W-1);
+    }
+    p.x=clamp(p.x,0.8,FIELD_L-0.8); p.y=clamp(p.y,0.8,FIELD_W-0.8);
+    this.downPlayer(p,5);
+  }
+
+  /* pelea de corredores (reglamento 5.8): agarres, empujones y hand-offs */
+  pushApart(target, from, force){
+    const d=Math.max(0.01, dist(target,from));
+    const ux=(target.x-from.x)/d, uy=(target.y-from.y)/d;
+    target.x=clamp(target.x+ux*force, -OUT_LIMIT, FIELD_L+OUT_LIMIT);
+    target.y=clamp(target.y+uy*force, -OUT_LIMIT, FIELD_W+OUT_LIMIT);
+  }
+  updateRunnerFight(dt){
+    for(const p of this.players) p.fighting=null;
+    const runners=this.players.filter(p=>p.runner && p.state==='active' && p.outT<=0);
+    if(runners.length<2){ this.fightClock=0; this.fightTime=0; return; }
+    const [a,b]=runners;
+    if(a.fightCd>0) a.fightCd-=dt;
+    if(b.fightCd>0) b.fightCd-=dt;
+    if(dist(a,b)>0.85 || a.fightCd>0 || b.fightCd>0 || a.stunT>0 || b.stunT>0){ this.fightClock=0; this.fightTime=0; return; }
+    a.fighting=b; b.fighting=a;
+    if(this.fightTime===0) this.logEvent('fight', a.team, 'lucha', (a.x+b.x)/2, (a.y+b.y)/2);
+    this.fightTime+=dt;
+    if(this.fightTime>6){ this.pushApart(a,b,2.5); a.fightCd=b.fightCd=0.8; this.fightTime=0; return; }
+    this.fightClock-=dt;
+    if(this.fightClock>0) return;
+    this.fightClock=0.6;
+
+    const score=(p)=> p.skill*1.1 + p.speed*0.10 + ((p.style==='aggressive'||p.style==='rush')?0.25:0) + this.rand()*0.8;
+    const winner = score(a)>=score(b) ? a : b;
+    const loser = winner===a ? b : a;
+
+    // Falta: siempre 5 piedras; si es grave, empieza abajo el siguiente punto.
+    const foulChance = (winner.style==='aggressive'||winner.style==='rush')?0.12:(winner.style==='defensive'?0.02:0.06);
+    if(this.rand()<foulChance){
+      const grave=this.rand()<0.30;
+      this.downPlayer(winner,5);
+      if(grave) winner.sitOutNext=true;
+      a.fightCd=b.fightCd=0.6;
+      return;
+    }
+    if(loser.carrying){
+      // robo del jugg: el ganador escapa y el perdedor queda aturdido una piedra
+      loser.carrying=false;
+      winner.carrying=true; this.jugg.carrier=winner; this.jugg.state='carried';
+      loser.stunT = PIEDRA;
+      this.pushApart(winner, loser, 1.2);
+    } else {
+      // empujón: el perdedor puede acabar fuera del campo
+      this.pushApart(loser, winner, 1.8);
+    }
+    a.fightCd=b.fightCd=0.8;
+  }
+
+  /* ataque */
+  swingAt(attacker, target){
+    if(attacker.cooldown>0 || attacker.state!=='active' || attacker.outT>0) return;
+    const d = dist(attacker,target);
+    if(d > attacker.range + 0.55) return;
+    const L = LOADOUTS[attacker.loadout];
+    attacker.cooldown = attacker.swing;
+    attacker.swinging = 0.20;
+
+    let block = target.block;
+    // Flanqueo: 0 de frente, 1 por la espalda. No se puede bloquear lo que no se ve.
+    const rel = Math.atan2(attacker.y-target.y, attacker.x-target.x);
+    const flank = (1 - Math.cos(angleDiff(rel, target.facing)))/2;
+    block *= (1 - 0.75*flank);
+    if(target.loadout==='escudo' && attacker.loadout==='kette') block += 0.05; // escudo algo fuerte vs kette
+    if(target.role==='antiquete' && attacker.loadout==='kette') block += 0.05;  // el antiquete sabe parar la cadena
+    // Ventaja de pineo doble: el rival se levanta justo cuando lo golpeas.
+    const doubleAdv = attacker.freeHitTarget===target && attacker.freeHitT>0;
+    if(doubleAdv) block *= 0.35;
+    if(target.rowExposed>0) block *= 0.60;
+    if(target.swinging>0) block *= 0.80;
+
+    // Atacar desde fuera del alcance del rival: no puede contestar ni bloquear bien.
+    const outOfReach = d > target.range + 0.30;
+    if(outOfReach) block *= 0.75;
+    block = clamp(block,0,0.9);
+
+    // Arma larga atascada a corta distancia ("mucho alcance, poca defensa"):
+    // si el rival está muy dentro del alcance, el arma larga pierde eficacia.
+    // La kette también sufre al cuerpo a cuerpo (la cadena necesita espacio),
+    // aunque algo menos que otras armas largas.
+    const sweet = attacker.range*0.65;
+    const floor = attacker.loadout==='kette' ? 0.35 : 0.28;
+    const reach = (attacker.range>0 && d < sweet) ? clamp(d/sweet, floor, 1) : 1;
+
+    // La velocidad ayuda a esquivar: un rival más rápido es más difícil de golpear.
+    const ev = clamp((target.speed - attacker.speed) * 0.02, -0.08, 0.08);
+
+    let hitChance = clamp(attacker.acc * attacker.skill * (1-block) * reach * (1-ev) * (outOfReach?1.08:1), 0.05, 0.95);
+    // Golpe al borde del alcance: conecta menos cuanto más lejos.
+    const over = Math.max(0, d - attacker.range);
+    if(over > 0) hitChance *= clamp(1 - over/0.7, 0.15, 1);
+    // Flanqueo: más acierto por el lado ciego; por la espalda, casi seguro.
+    hitChance *= (1 + 1.4*flank);
+    if(flank > 0.85) hitChance = Math.max(hitChance, 0.95);
+    if(doubleAdv) hitChance = clamp(hitChance*1.25, 0.05, 0.95);
+    // el antiquete (especialista anti-kette) lee mejor la cadena
+    if(attacker.role==='antiquete' && target.loadout==='kette') hitChance = clamp(hitChance*1.20, 0.05, 0.95);
+    if(this.rand() < hitChance){
+      const isDouble = target.swinging>0 && dist(target,attacker) <= target.range+0.30;
+      // Falta por fuerza desmesurada: el arma impacta, pero el árbitro sanciona
+      // al atacante. El objetivo no cae y el atacante sirve 5 piedras.
+      if(!isDouble){
+        let foulChance = 0.008;
+        if(attacker.style==='aggressive') foulChance += 0.015;
+        if(attacker.style==='rush')       foulChance += 0.020;
+        if(attacker.loadout==='kette')    foulChance += 0.005;
+        if(this.rand() < foulChance){
+          const grave = this.rand() < 0.15;
+          this.stats.weaponFouls++;
+          if(grave){ this.stats.weaponGraves++; attacker.sitOutNext=true; }
+          this.logEvent('foul', attacker.team, grave?'falta grave':'falta', attacker.x, attacker.y);
+          this.downPlayer(attacker,5);
+          if(doubleAdv){ attacker.freeHitT=0; attacker.freeHitTarget=null; }
+          return;
+        }
+      }
+      // métricas: duelos ganados/perdidos por arma
+      const S=this.stats.duels;
+      S[attacker.loadout]=S[attacker.loadout]||{won:0,lost:0}; S[attacker.loadout].won++;
+      S[target.loadout]=S[target.loadout]||{won:0,lost:0}; S[target.loadout].lost++;
+      this.downPlayer(target);
+      if(isDouble) this.downPlayer(attacker);
+      // texto flotante con el resultado del duelo (3 piedras)
+      this.floaters.push({
+        x:target.x, y:target.y,
+        text: isDouble ? 'dobles' : 'gana',
+        color: isDouble ? '#f5c542' : (attacker.team===0 ? '#60a5fa' : '#f87171'),
+        t: 3*PIEDRA, max: 3*PIEDRA
+      });
+    }
+    if(doubleAdv){ attacker.freeHitT=0; attacker.freeHitTarget=null; }
+  }
+
+  /* remada del jugg: desplazamiento variable hacia delante, lados o atrás */
+  rowJugg(p){
+    if(p.state!=='active' || p.rowCd>0) return;
+    if(this.jugg.state!=='free') return;
+    if(p.runner) return; // el corredor lo coge, no lo rema
+    const d = dist(p,this.jugg);
+    if(d > p.range+0.35) return;
+
+    // Riesgo: no remar con un rival (no corredor) encima. El estilo decide
+    // cuánto se arriesga: agresivo/presión se la juegan, defensivo/apoyo no.
+    let threat=1e9;
+    for(const e of this.enemiesOf(p)){
+      if(e.state!=='active' || e.runner) continue;
+      threat=Math.min(threat, dist(p,e));
+    }
+    const safe = {aggressive:2.2, rush:1.8, balanced:3.0, support:3.8, defensive:4.0}[p.style] ?? 3.0;
+    if(threat < safe){
+      const chance = {aggressive:0.60, rush:0.70, balanced:0.30, support:0.10, defensive:0.05}[p.style] ?? 0.30;
+      if(this.rand() > chance) return;
+    }
+
+    const dir = (p.team===0)?1:-1;
+    // Intención de la remada: junto a un pineo si lo hay (útil para pinear y
+    // controlar el jugg a la vez). Si nuestro corredor está muerto, se busca
+    // activamente un pineo y, si no lo hay, se asegura el jugg en nuestra zona.
+    const ownRunner = this.ownRunnerActive(p.team);
+    let ix, iy;
+    let pin=null, pd=1e9;
+    for(const q of this.players){
+      const relevant = ownRunner
+        ? (q.state==='down' && q.pinned && q.pinnedBy)
+        : (q.state==='down' && !q.pinLocked && (q.needsRise || q.penalty<=PIN_WINDOW));
+      if(!relevant) continue;
+      const dd=dist(p,q); if(dd<pd){ pd=dd; pin=q; }
+    }
+    if(pin){ ix=pin.x; iy=pin.y; }
+    else if(ownRunner){
+      ix=clamp(this.jugg.x + dir*3, 8, FIELD_L-8);
+      iy=clamp(this.jugg.y, 5, FIELD_W-5);
+    } else {
+      ix=clamp(this.jugg.x - dir*3, 8, FIELD_L-8);
+      iy=clamp(this.jugg.y, 5, FIELD_W-5);
+    }
+
+    let ang;
+    if(this.rand()<0.85){
+      ang=Math.atan2(iy-this.jugg.y, ix-this.jugg.x) + (this.rand()-0.5)*0.9;
+    } else {
+      ang=this.rand()*Math.PI*2; // de vez en cuando, remada salvaje
+    }
+    // Magnitud muy variable: a veces un toque, a veces un golpe largo.
+    const mag = 0.4 + Math.pow(this.rand(),1.4) * (p.rowDist*0.8);
+    const vx = Math.cos(ang)*mag;
+    const vy = Math.sin(ang)*mag;
+
+    const prevOut=this.juggOutside();
+    this.jugg.x = clamp(this.jugg.x + vx, -OUT_LIMIT, FIELD_L+OUT_LIMIT);
+    this.jugg.y = clamp(this.jugg.y + vy, -OUT_LIMIT, FIELD_W+OUT_LIMIT);
+    this.jugg.lastRow = {dx:vx, dy:vy, t:0.8};
+    // Sacar el jugg del campo cuesta 5 piedras.
+    if(!prevOut && this.juggOutside()) this.downPlayer(p,5);
+    this.stats.rows++; this.stats.rowDist += Math.hypot(vx,vy);
+    this.logEvent('row', p.team, 'remada', this.jugg.x, this.jugg.y);
+    p.rowExposed = 0.5;
+    p.rowCd = 1.3;
+  }
+
+  /* lanzamiento del corredor: auto-pase para escapar de una pinza.
+     Prioridad (teoría PlayJugger): compañero vivo que pueda pinear > compañero
+     vivo > compañero a punto de levantarse > campo rival lo más lejos posible.
+     Solo un corredor puede atraparlo, así que se evita lanzar si el corredor
+     rival puede interceptarlo. */
+  maybeThrow(p){
+    if(!p.carrying || p.throwCd>0) return;
+    const enemies = this.enemiesOf(p).filter(e=>e.state==='active');
+    const near = enemies.some(e=>dist(p,e)<2.0);
+    if(!near) return;
+    const dir = (p.team===0)?1:-1;
+
+    // Elegir el mejor compañero al que acercar el jugg.
+    let best=null, bestScore=-1e9;
+    for(const q of this.players){
+      if(q.team!==p.team || q===p) continue;
+      let sc=0;
+      if(q.state==='active') sc += 100;
+      else if(q.penalty<=2) sc += 40;   // se levantará pronto
+      else sc -= 25;
+      if(q.canPin) sc += 20;
+      sc -= dist(p,q)*2;
+      sc += (q.x-p.x)*dir*0.5;          // preferir hacia delante
+      if(sc>bestScore){ bestScore=sc; best=q; }
+    }
+
+    let tx, ty;
+    if(best && bestScore>-40 && (best.x-p.x)*dir > -6){
+      tx = clamp(best.x + dir*0.8, 1.2, FIELD_L-1.2);
+      ty = clamp(best.y, 1, FIELD_W-1);
+    } else {
+      tx = clamp(p.x + dir*9, 1.5, FIELD_L-1.5);
+      ty = clamp(p.y, 1, FIELD_W-1);
+    }
+
+    // no lanzar si un corredor rival puede interceptar en el aire o al caer
+    for(const ec of enemies){
+      if(!ec.runner) continue;
+      const ahead = (ec.x-p.x)*dir > -0.5;
+      const beforeLanding = (tx-ec.x)*dir > -2.5;
+      if(ahead && beforeLanding && Math.abs(ec.y-ty) < 3) return;
+      if(dist(ec,{x:tx,y:ty}) < 2.5) return;
+    }
+    p.carrying=false; p.throwCd=2.0;
+    this.jugg.state='air'; this.jugg.carrier=null; this.jugg.thrower=p;
+    this.jugg.x=p.x; this.jugg.y=p.y;
+    this.jugg.tx=tx; this.jugg.ty=ty;
+    this.jugg.vx=(tx-p.x); this.jugg.vy=(ty-p.y);
+    this.jugg.airT=Math.max(0.25, Math.hypot(tx-p.x,ty-p.y)/14);
+    this.jugg.airTotal=this.jugg.airT;
+  }
+
+  scorePoint(team){
+    this.score[team]++;
+    this.logEvent('point', team, 'punto', this.jugg.x, this.jugg.y);
+    const dur=this.t-this.stats.pointStart;
+    if(dur>0) this.stats.pointTimes.push(dur);
+    // punto marcado mientras se tenía superioridad numérica
+    if(this.activeCount(team) > this.activeCount(1-team)) this.stats.advPoints[team]++;
+    // En el Jugg de Oro, el primer punto decide.
+    if(this.golden){ this.finished=true; return; }
+    if(this.matchEnded()){ this.finished=true; return; }
+    this.resetPoint();
+  }
+
+  matchEnded(){
+    if(this.golden) return this.score[0]!==this.score[1];
+    if(this.t >= this.opts.duration) return true;
+    if(this.opts.winType==='diff'){
+      if(Math.abs(this.score[0]-this.score[1]) >= this.opts.winValue) return true;
+    } else {
+      if(Math.max(this.score[0],this.score[1]) >= this.opts.winValue) return true;
+    }
+    return false;
+  }
+
+  step(dt){
+    if(this.finished) return;
+    if(this.pause>0){ this.pause-=dt; return; }
+    this.t += dt;
+
+    const pi = Math.floor(this.t/PIEDRA);
+    if(pi>this.piedraIndex){ this.piedraIndex=pi; this.onPiedra(); }
+
+    // cooldowns
+    for(const p of this.players){
+      if(p.state==='active') this.updateFacing(p, dt);
+      if(p.cooldown>0) p.cooldown-=dt;
+      if(p.rowCd>0) p.rowCd-=dt;
+      if(p.throwCd>0) p.throwCd-=dt;
+      if(p.swinging>0) p.swinging-=dt;
+      if(p.rowExposed>0) p.rowExposed-=dt;
+      if(p.pinCd>0) p.pinCd-=dt;
+      if(p.freeHitT>0) p.freeHitT-=dt;
+      if(p.postRiseT>0) p.postRiseT-=dt;
+      if(p.stunT>0) p.stunT-=dt;
+      if(p.state==='down' && p.pinned){
+        p.pinHeld += dt;
+        if(p.pinHeld > PIN_TOTAL_MAX) p.pinLocked = true; // no puede seguir pineado
+      }
+    }
+
+    for(const f of this.floaters) f.t-=dt;
+    if(this.floaters.length) this.floaters=this.floaters.filter(f=>f.t>0);
+
+    if(this.jugg.lastRow && this.jugg.lastRow.t>0) this.jugg.lastRow.t-=dt;
+
+    this.updatePins(this.shuffledOrder(), dt);
+    this.updateOutOfBounds(dt);
+    this.updateRunnerFight(dt);
+
+    // jugg en el aire
+    if(this.jugg.state==='air'){
+      this.jugg.airT -= dt;
+      const f = 1 - clamp(this.jugg.airT/this.jugg.airTotal,0,1);
+      const sx = this.jugg.tx - this.jugg.vx; // origen aproximado
+      this.jugg.x = sx + this.jugg.vx*f;
+      this.jugg.y = (this.jugg.ty - this.jugg.vy) + this.jugg.vy*f;
+      if(this.jugg.airT<=0){
+        this.jugg.x=this.jugg.tx; this.jugg.y=this.jugg.ty;
+        this.jugg.state='free'; this.jugg.thrower=null;
+      }
+      // solo un corredor puede cogerlo; si hay dos cerca, el más próximo
+      // (sin depender del orden del array -> sin sesgo de lado)
+      let catcher=null, cbest=1e9;
+      for(const p of this.players){
+        if(!p.runner || p.state!=='active') continue;
+        const d=dist(p,this.jugg);
+        if(d<0.8 && d<cbest){ cbest=d; catcher=p; }
+      }
+      if(catcher){
+        catcher.carrying=true; this.jugg.state='carried';
+        this.jugg.carrier=catcher; this.jugg.thrower=null;
+      }
+    }
+
+    // jugg transportado
+    if(this.jugg.state==='carried' && this.jugg.carrier){
+      this.jugg.x=this.jugg.carrier.x; this.jugg.y=this.jugg.carrier.y;
+    }
+
+    // asignar remadores si el corredor no puede ir a por el jugg
+    this.updateRowers();
+    // asignar un perseguidor al corredor rival con jugg
+    this.updateChasers();
+
+    // acciones (orden aleatorio para justicia)
+    const order=this.shuffledOrder();
+    for(const p of order){
+      if(p.state!=='active') continue;
+
+      // corredor
+      if(p.runner){
+        // en lucha de corredores no maneja el jugg ni corre a objetivos
+        if(p.fighting || p.stunT>0) continue;
+        // recoger jugg
+        if(this.jugg.state==='free' && dist(p,this.jugg)<0.7){
+          if(this.juggOutside()) p.outFetch=true;
+          p.carrying=true; this.jugg.state='carried'; this.jugg.carrier=p;
+          // si recoge dentro de la base rival -> punto
+          if(dist(p,this.rivalBase(p.team))<0.6){ this.scorePoint(p.team); return; }
+        }
+        if(p.carrying){
+          const b=this.rivalBase(p.team);
+          if(dist(p,b)<0.6){ this.scorePoint(p.team); return; }
+          this.maybeThrow(p);
+        }
+        const o=this.objective(p);
+        // Nunca quedarse plantado: si ya llegó a un punto estable, patrulla.
+        if(!p.carrying && dist(p,o)<0.6){
+          o.x = clamp(o.x + Math.cos(this.t*1.1 + p.idx*1.7)*2.0, 1, FIELD_L-1);
+          o.y = clamp(o.y + Math.sin(this.t*1.1 + p.idx*1.7)*2.0, 1, FIELD_W-1);
+        }
+        this.moveTowards(p,o, o.retreat?0.5:0.2, dt);
+        continue;
+      }
+
+      const t=this.chooseTarget(p);
+      const isRower = this.rowers && this.rowers[p.team]===p;
+
+      // Pineo disponible: manda sobre remar (el remador se planta a pinear).
+      let pinning=false;
+      if(p.canPin){
+        const downs=this.enemiesOf(p).filter(e=>e.state==='down' && !e.pinned && !e.pinLocked &&
+          (e.needsRise || e.penalty<=PIN_WINDOW) && dist(p,e)<=p.range+0.35);
+        if(downs.length) pinning=true;
+      }
+
+      // Remador: acercar el jugg golpeándolo (remada)
+      if(isRower && this.jugg.state==='free' && !pinning){
+        const nearEnemy = this.enemiesOf(p).some(e=>e.state==='active' && dist(p,e)<1.5);
+        if(!nearEnemy && dist(p,this.jugg)<=p.range+0.35){
+          this.rowJugg(p);
+        } else if(t && dist(p,t)<=p.range+0.30){
+          this.swingAt(p,t);
+        }
+        const o=this.rowObjective(p);
+        this.moveTowards(p,o,0.25,dt);
+        continue;
+      }
+
+      if(t && dist(p,t)<=p.range+0.55){
+        this.swingAt(p,t);
+      } else if(this.jugg.state==='free' && p.canPin && !t){
+        this.rowJugg(p);
+      }
+
+      if(!pinning){
+        const o=this.objective(p);
+        if(o.engage && o.target) this.combatMove(p,o,dt);
+        else this.moveTowards(p,o,0.3,dt);
+      }
+    }
+
+    // comprobar fin por tiempo; si hay empate y desempate activo, Jugg de Oro
+    this.trackStats(dt);
+    if(this.t >= this.opts.duration && !this.finished){
+      if(!this.golden && this.opts.tiebreak==='golden' && this.score[0]===this.score[1]){
+        this.golden=true;
+        this.logEvent('golden', -1, 'Jugg de Oro', CENTER.x, CENTER.y);
+        this.resetPoint();
+      } else if(!this.golden){
+        this.finished=true;
+      }
+    }
+  }
+
+  moveTowards(p,o,stop,dt){
+    const d=Math.hypot(o.x-p.x,o.y-p.y);
+    if(d<=stop) return;
+    const ux=(o.x-p.x)/d, uy=(o.y-p.y)/d;
+    const sp=p.speed*dt;
+    p.x=clamp(p.x+ux*sp, -OUT_LIMIT, FIELD_L+OUT_LIMIT);
+    p.y=clamp(p.y+uy*sp, -OUT_LIMIT, FIELD_W+OUT_LIMIT);
+  }
+
+  /* Movimiento de combate con kiting: orbitar manteniendo la distancia óptima */
+  combatMove(p,o,dt){
+    const t=o.target;
+    let dx=p.x-t.x, dy=p.y-t.y;
+    let d=Math.hypot(dx,dy)||0.001;
+    const ux=dx/d, uy=dy/d;
+    const ideal=o.ideal;
+
+    // velocidad radial: acercarse o alejarse hasta la distancia ideal.
+    // Las armas cortas aceleran al entrar (rush) para explotar el cuerpo a cuerpo.
+    // radial > 0 = retroceder; radial < 0 = acercarse
+    let radial = clamp((ideal-d)*2.0, -p.speed, p.speed);
+    // Las armas cortas aceleran al entrar (rush) para explotar el cuerpo a cuerpo.
+    if(radial < 0 && p.range < 1.0) radial *= 1.30;
+    // Todos se comprometen a entrar contra un arma más larga que la suya.
+    if(radial < 0 && t.range > p.range + 0.25) radial *= 1.15;
+    // retroceder cuesta más a las armas cortas; el kette es el mejor kiter
+    if(radial > 0) radial *= p.kite;
+    // velocidad tangencial: orbitar para no ser acorralado y buscar el lado ciego
+    const rel=Math.atan2(p.y-t.y, p.x-t.x);
+    const fd=angleDiff(rel, t.facing);
+    const flank=(1-Math.cos(fd))/2;
+    let tangMul=0.60;
+    if(flank<0.55 && d < p.range+1.2){ tangMul=0.95; p.strafeDir = fd>=0 ? 1 : -1; }
+    let tangential = p.speed*tangMul*p.strafeDir;
+    if(d > ideal+1.5) tangential *= 0.30;   // si está lejos, prioriza acercarse
+    if(d < ideal-0.8) tangential *= 0.55;   // si está encima, prioriza escapar
+
+    let vx = ux*radial - uy*tangential;
+    let vy = uy*radial + ux*tangential;
+
+    let nx=clamp(p.x+vx*dt, -OUT_LIMIT, FIELD_L+OUT_LIMIT);
+    let ny=clamp(p.y+vy*dt, -OUT_LIMIT, FIELD_W+OUT_LIMIT);
+
+    // si va a chocar con el límite exterior, invertir la órbita y empujar hacia el centro
+    if(nx<=-OUT_LIMIT+0.05 || nx>=FIELD_L+OUT_LIMIT-0.05 || ny<=-OUT_LIMIT+0.05 || ny>=FIELD_W+OUT_LIMIT-0.05){
+      p.strafeDir *= -1;
+      const cx=FIELD_L/2-p.x, cy=FIELD_W/2-p.y;
+      const cl=Math.hypot(cx,cy)||1;
+      vx = ux*radial + (cx/cl)*p.speed*0.45;
+      vy = uy*radial + (cy/cl)*p.speed*0.45;
+      nx=clamp(p.x+vx*dt, -OUT_LIMIT, FIELD_L+OUT_LIMIT);
+      ny=clamp(p.y+vy*dt, -OUT_LIMIT, FIELD_W+OUT_LIMIT);
+    }
+    p.x=nx; p.y=ny;
+  }
+
+  /* Orientación: gira hacia la amenaza más cercana con velocidad limitada */
+  updateFacing(p, dt){
+    let threat=null, bd=1e9;
+    for(const e of this.enemiesOf(p)){
+      if(e.state!=='active' || e.outT>0) continue;
+      const d=dist(p,e);
+      if(d<9 && d<bd){ bd=d; threat=e; }
+    }
+    let desired=p.facing;
+    if(threat) desired=Math.atan2(threat.y-p.y, threat.x-p.x);
+    else if(p.runner && this.jugg.state==='free') desired=Math.atan2(this.jugg.y-p.y, this.jugg.x-p.x);
+    else { const b=this.rivalBase(p.team); desired=Math.atan2(b.y-p.y, b.x-p.x); }
+    const diff=angleDiff(desired, p.facing);
+    const maxTurn=9.0*dt; // rad/s
+    p.facing += clamp(diff, -maxTurn, maxTurn);
+  }
+
+  result(){
+    const s=this.score;
+    let winner = s[0]>s[1]?0:(s[1]>s[0]?1:-1);
+    return {score:[s[0],s[1]], winner, time:this.t, golden:this.golden, events:this.events.length, stats:this.statsSummary()};
+  }
+}
+
+/* Ejecuta un partido completo (para el lote) */
+function simulateMatch(cfg1,cfg2,opts,seed){
+  const m=new Match(cfg1,cfg2,opts,seed);
+  let guard=0;
+  const maxSteps = Math.ceil(opts.duration/0.1) + (opts.tiebreak==='golden'?12000:2000);
+  while(!m.finished && guard<maxSteps){ m.step(0.1); guard++; }
+  if(!m.finished) m.finished=true;
+  return m.result();
+}
+
+/* ---------- estadística e validación (puras, testeables) ---------- */
+function wilson(w,n,z=1.96){
+  if(!n||n<=0) return [0,0];
+  const p=w/n, den=1+z*z/n;
+  const center=(p+z*z/(2*n))/den;
+  const margin=(z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n)))/den;
+  return [Math.max(0,center-margin), Math.min(1,center+margin)];
+}
+
+/* Intervalo de confianza (Newcombe) para la diferencia de dos proporciones. */
+function wilsonDiffCI(w1,n1,w2,n2,z=1.96){
+  if(!n1||!n2||n1<=0||n2<=0) return [-1,1];
+  const p1=w1/n1, p2=w2/n2;
+  const [l1,u1]=wilson(w1,n1,z), [l2,u2]=wilson(w2,n2,z);
+  const lo=(p1-p2)-Math.sqrt((p1-l1)**2 + (u2-p2)**2);
+  const hi=(p1-p2)+Math.sqrt((u1-p1)**2 + (p2-l2)**2);
+  return [Math.max(-1,lo), Math.min(1,hi)];
+}
+
+/* Comprueba que una configuración de equipo sea jugable. Devuelve errores. */
+function validateTeamConfig(cfg, label){
+  const errs=[];
+  const tag=label?label+': ':'';
+  if(!Array.isArray(cfg) || !cfg.length){ errs.push(tag+'equipo vacío'); return errs; }
+  const starters=cfg.filter(p=>p && !p.reserve);
+  const reserves=cfg.filter(p=>p && p.reserve);
+  if(reserves.length>1) errs.push(tag+'máximo una reserva');
+  if(starters.length!==5) errs.push(tag+'debe haber 5 titulares (1 corredor + 4 armados)');
+  if(!cfg[0] || typeof cfg[0]!=='object' || cfg[0].loadout!=='corredor') errs.push(tag+'el primer jugador debe ser el corredor');
+  const runners=starters.filter(p=>p.loadout==='corredor');
+  if(runners.length!==1) errs.push(tag+'debe haber exactamente 1 corredor');
+  const kettes=starters.filter(p=>p.loadout==='kette');
+  if(kettes.length>1) errs.push(tag+'máximo 1 kette titular');
+  const lanes=new Set();
+  starters.forEach(p=>{
+    if(!p || typeof p!=='object'){ errs.push(tag+'jugador inválido'); return; }
+    if(!LOADOUTS[p.loadout]){ errs.push(tag+'arma desconocida «'+p.loadout+'»'); return; }
+    if(p.style!=null && !STYLES.includes(p.style)) errs.push(tag+'estilo desconocido «'+p.style+'»');
+    if(p.loadout==='corredor'){
+      if(p.role!=null && !RUNNER_ROLES.includes(p.role)) errs.push(tag+'rol de corredor inválido «'+p.role+'»');
+    } else {
+      if(p.role!=null && !ROLES.includes(p.role)) errs.push(tag+'rol inválido «'+p.role+'»');
+      if(p.exp!=null && !(Number.isInteger(p.exp) && p.exp>=0 && p.exp<EXP_LEVELS.length)) errs.push(tag+'expertise fuera de rango');
+      const lane=Number(p.lane);
+      if(!Number.isInteger(lane) || lane<1 || lane>4) errs.push(tag+'carril inválido en '+p.loadout);
+      else if(lanes.has(lane)) errs.push(tag+'carril L'+lane+' duplicado');
+      else lanes.add(lane);
+    }
+    if(p.speedKmh!=null && !(isFinite(p.speedKmh) && p.speedKmh>=5 && p.speedKmh<=40)) errs.push(tag+'velocidad individual fuera de rango (5-40)');
+  });
+  reserves.forEach(p=>{
+    if(!LOADOUTS[p.loadout]) errs.push(tag+'arma de reserva desconocida «'+p.loadout+'»');
+    if(p.style!=null && !STYLES.includes(p.style)) errs.push(tag+'estilo de reserva desconocido');
+    if(p.role!=null && p.loadout!=='corredor' && !ROLES.includes(p.role)) errs.push(tag+'rol de reserva inválido');
+    if(p.exp!=null && !(Number.isInteger(p.exp) && p.exp>=0 && p.exp<EXP_LEVELS.length)) errs.push(tag+'expertise de reserva fuera de rango');
+  });
+  return errs;
+}
+</script>
+
+<script>
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+const field=document.getElementById('field');
+const fctx=field.getContext('2d');
+const FIELD_OX=(field.width-(FIELD_L+2*FIELD_MARGIN)*SC)/2;
+const FIELD_OY=(field.height-(FIELD_W+2*FIELD_MARGIN)*SC)/2;
+
+function m2x(m){return FIELD_OX + (m+FIELD_MARGIN)*SC;}
+function m2y(m){return FIELD_OY + (m+FIELD_MARGIN)*SC;}
+
+function drawField(m){
+  const ctx=fctx;
+  ctx.clearRect(0,0,field.width,field.height);
+
+  // fondo
+  const g=ctx.createLinearGradient(0,0,0,field.height);
+  g.addColorStop(0,'#12331f'); g.addColorStop(1,'#0c2417');
+  ctx.fillStyle=g; ctx.fillRect(0,0,field.width,field.height);
+
+  // césped a franjas
+  for(let i=0;i<8;i++){ if(i%2===0){ctx.fillStyle='rgba(255,255,255,0.02)';ctx.fillRect(i*field.width/8,0,field.width/8,field.height);} }
+
+  // campo con esquinas recortadas
+  const c=3; // metros de chaflán
+  ctx.beginPath();
+  ctx.moveTo(m2x(c),m2y(0));
+  ctx.lineTo(m2x(FIELD_L-c),m2y(0));
+  ctx.lineTo(m2x(FIELD_L),m2y(c));
+  ctx.lineTo(m2x(FIELD_L),m2y(FIELD_W-c));
+  ctx.lineTo(m2x(FIELD_L-c),m2y(FIELD_W));
+  ctx.lineTo(m2x(c),m2y(FIELD_W));
+  ctx.lineTo(m2x(0),m2y(FIELD_W-c));
+  ctx.lineTo(m2x(0),m2y(c));
+  ctx.closePath();
+  ctx.strokeStyle='rgba(230,240,230,0.45)'; ctx.lineWidth=2; ctx.stroke();
+
+  // límite exterior: margen por el que se puede salir (penalización de 5)
+  ctx.save(); ctx.setLineDash([8,8]); ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1;
+  ctx.strokeRect(m2x(-OUT_LIMIT), m2y(-OUT_LIMIT),
+    (FIELD_L+2*OUT_LIMIT)*SC, (FIELD_W+2*OUT_LIMIT)*SC);
+  ctx.restore();
+
+  // carriles
+  ctx.save(); ctx.setLineDash([6,6]); ctx.strokeStyle='rgba(255,255,255,0.10)'; ctx.lineWidth=1;
+  [5,10,15].forEach(y=>{ ctx.beginPath(); ctx.moveTo(m2x(0),m2y(y)); ctx.lineTo(m2x(FIELD_L),m2y(y)); ctx.stroke(); });
+  ctx.restore();
+
+  // línea central
+  ctx.strokeStyle='rgba(200,220,200,0.25)';
+  ctx.beginPath(); ctx.moveTo(m2x(FIELD_L/2),m2y(0)); ctx.lineTo(m2x(FIELD_L/2),m2y(FIELD_W)); ctx.stroke();
+
+  // bases
+  for(let i=0;i<2;i++){
+    const b=BASE[i];
+    ctx.beginPath(); ctx.arc(m2x(b.x),m2y(b.y),0.25*SC,0,Math.PI*2);
+    ctx.fillStyle= i===0?'rgba(59,130,246,0.35)':'rgba(239,68,68,0.35)'; ctx.fill();
+    ctx.strokeStyle= i===0?'#3b82f6':'#ef4444'; ctx.lineWidth=2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(m2x(b.x),m2y(b.y),0.10*SC,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,0,0,0.45)'; ctx.fill();
+  }
+
+  if(!m) return;
+
+  // jugg
+  if(m.jugg.state!=='carried'){
+    if(m.golden){
+      ctx.beginPath(); ctx.arc(m2x(m.jugg.x),m2y(m.jugg.y),0.32*SC,0,Math.PI*2);
+      ctx.fillStyle='rgba(245,197,66,0.20)'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(m2x(m.jugg.x),m2y(m.jugg.y),m.golden?0.21*SC:0.16*SC,0,Math.PI*2);
+    ctx.fillStyle=m.golden?'#ffd75e':'#f5c542'; ctx.fill(); ctx.strokeStyle='#fff6c9'; ctx.lineWidth=2; ctx.stroke();
+
+    // flecha del último desplazamiento por remada (dirección aproximada)
+    if(m.jugg.lastRow && m.jugg.lastRow.t>0){
+      const dx=m.jugg.lastRow.dx, dy=m.jugg.lastRow.dy;
+      const mag=Math.hypot(dx,dy);
+      if(mag>0.05){
+        const ux=dx/mag, uy=dy/mag;
+        const L=Math.min(1.6, mag);
+        const x0=m2x(m.jugg.x), y0=m2y(m.jugg.y);
+        const x1=x0+ux*L*SC, y1=y0+uy*L*SC;
+        ctx.save();
+        ctx.strokeStyle='rgba(245,197,66,0.9)'; ctx.fillStyle='rgba(245,197,66,0.9)'; ctx.lineWidth=2.5;
+        ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+        const a=Math.atan2(uy,ux);
+        ctx.beginPath();
+        ctx.moveTo(x1,y1);
+        ctx.lineTo(x1-Math.cos(a-0.5)*8, y1-Math.sin(a-0.5)*8);
+        ctx.lineTo(x1-Math.cos(a+0.5)*8, y1-Math.sin(a+0.5)*8);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+
+  // jugadores
+  for(const p of m.players){
+    if(p.state==='bench') continue;
+    const col = p.team===0?'#3b82f6':'#ef4444';
+    const dark= p.team===0?'#1e3a8a':'#7f1d1d';
+    const x=m2x(p.x), y=m2y(p.y);
+
+    if(p.state==='down'){
+      // arrodillado: cuadrado gris con cuenta (ámbar si está pineado)
+      const s=0.5*SC;
+      if(p.pinned && p.pinnedBy){
+        // tether de pineo: línea discontinua del pinador al pineado
+        const px=m2x(p.pinnedBy.x), py=m2y(p.pinnedBy.y);
+        ctx.save(); ctx.setLineDash([5,4]); ctx.strokeStyle='rgba(245,197,66,0.85)'; ctx.lineWidth=2;
+        ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(px,py); ctx.stroke(); ctx.restore();
+      }
+      ctx.fillStyle=p.pinned?'rgba(245,197,66,0.35)':'rgba(130,130,140,0.55)';
+      ctx.fillRect(x-s/2,y-s/2,s,s);
+      ctx.strokeStyle=p.pinned?'#f5c542':'rgba(200,200,210,0.7)'; ctx.lineWidth=p.pinned?2.5:1.5; ctx.strokeRect(x-s/2,y-s/2,s,s);
+      ctx.fillStyle='#fff'; ctx.font='bold 10px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(p.penalty>0?String(p.penalty):'✓', x, y);
+      if(p.pinned){
+        ctx.fillStyle='#f5c542'; ctx.font='bold 9px Segoe UI';
+        ctx.fillText('PIN', x, y-s*0.95);
+        ctx.strokeStyle='#f5c542'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x,y,s*0.75,0,Math.PI*2); ctx.stroke();
+      }
+      if(p.threatenedBy){
+        const tx=m2x(p.threatenedBy.x), ty=m2y(p.threatenedBy.y);
+        ctx.save(); ctx.setLineDash([3,4]); ctx.strokeStyle='rgba(255,150,60,0.9)'; ctx.lineWidth=1.5;
+        ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(tx,ty); ctx.stroke(); ctx.restore();
+        ctx.fillStyle='#ff963c'; ctx.font='bold 9px Segoe UI';
+        ctx.fillText('2P', x, y+s*1.25);
+      }
+      ctx.textAlign='start'; ctx.textBaseline='alphabetic';
+      continue;
+    }
+
+    ctx.beginPath(); ctx.arc(x,y,0.34*SC,0,Math.PI*2);
+    ctx.fillStyle=col; ctx.fill();
+    ctx.lineWidth=2; ctx.strokeStyle=dark; ctx.stroke();
+
+    // orientación: línea corta hacia donde mira
+    ctx.strokeStyle=dark; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(x,y);
+    ctx.lineTo(x+Math.cos(p.facing)*0.58*SC, y+Math.sin(p.facing)*0.58*SC);
+    ctx.stroke();
+
+    ctx.fillStyle='#fff'; ctx.font='bold 10px Segoe UI'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(LOADOUTS[p.loadout].letter, x, y+1);
+    ctx.textAlign='start'; ctx.textBaseline='alphabetic';
+
+    // remador asignado: anillo ámbar discontinuo
+    if(m.rowers && m.rowers[p.team]===p){
+      ctx.save(); ctx.setLineDash([4,3]); ctx.strokeStyle='#f5c542'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(x,y,0.48*SC,0,Math.PI*2); ctx.stroke(); ctx.restore();
+    }
+    // amenaza de pineo doble: anillo naranja discontinuo
+    if(p.doublePinTarget){
+      ctx.save(); ctx.setLineDash([3,3]); ctx.strokeStyle='#ff963c'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(x,y,0.46*SC,0,Math.PI*2); ctx.stroke(); ctx.restore();
+    }
+
+    // lucha de corredores: anillo naranja y aspa entre los dos
+    if(p.fighting){
+      ctx.save(); ctx.strokeStyle='#fb923c'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(x,y,0.46*SC,0,Math.PI*2); ctx.stroke(); ctx.restore();
+      if(p.team===0){
+        const ox=m2x(p.fighting.x), oy=m2y(p.fighting.y);
+        const mx=(x+ox)/2, my=(y+oy)/2;
+        ctx.save(); ctx.strokeStyle='#fb923c'; ctx.lineWidth=2.5;
+        ctx.beginPath();
+        ctx.moveTo(mx-5,my-5); ctx.lineTo(mx+5,my+5);
+        ctx.moveTo(mx+5,my-5); ctx.lineTo(mx-5,my+5);
+        ctx.stroke(); ctx.restore();
+      }
+    }
+
+    if(p.carrying){
+      ctx.beginPath(); ctx.arc(x+0.30*SC,y-0.30*SC,0.14*SC,0,Math.PI*2);
+      ctx.fillStyle='#f5c542'; ctx.fill(); ctx.strokeStyle='#fff6c9'; ctx.lineWidth=1.5; ctx.stroke();
+    }
+  }
+
+  // selección de jugador: anillo dorado
+  const sk=window.__selectedKey;
+  if(sk){
+    const sp=m.players.find(q=>q.team+'-'+q.idx===sk);
+    if(sp && sp.state!=='bench'){
+      ctx.save(); ctx.setLineDash([6,4]); ctx.strokeStyle='#f5c542'; ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.arc(m2x(sp.x),m2y(sp.y),0.60*SC,0,Math.PI*2); ctx.stroke(); ctx.restore();
+    }
+  }
+
+  // textos flotantes con el resultado del duelo (duran 3 piedras)
+  for(const f of (m.floaters||[])){
+    const alpha=clamp(f.t/Math.max(0.001,f.max),0,1);
+    const yy=m2y(f.y) - 16 - (1-alpha)*10;
+    ctx.save(); ctx.globalAlpha=Math.min(1,alpha*1.6);
+    ctx.font='bold 13px Segoe UI'; ctx.textAlign='center';
+    ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,0.75)';
+    ctx.strokeText(f.text, m2x(f.x), yy);
+    ctx.fillStyle=f.color; ctx.fillText(f.text, m2x(f.x), yy);
+    ctx.restore();
+  }
+
+  // HUD marcador
+  const secs=Math.max(0,m.opts.duration-m.t);
+  const mm=Math.floor(secs/60), ss=Math.floor(secs%60);
+  ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.fillRect(field.width/2-95,6,190,34);
+  ctx.fillStyle='#bfdbfe'; ctx.font='bold 17px Segoe UI'; ctx.textAlign='center';
+  ctx.fillText(m.score[0]+'  :  '+m.score[1], field.width/2, 30);
+  ctx.fillStyle='#e6e9ef'; ctx.font='11px Segoe UI';
+  if(m.golden){
+    ctx.fillStyle='#f5c542'; ctx.font='bold 12px Segoe UI';
+    ctx.fillText('⚡ JUGG DE ORO   ·   piedra '+m.piedraIndex, field.width/2, 50);
+  } else {
+    ctx.fillText('⏱ '+mm+':'+String(ss).padStart(2,'0')+'   ·   piedra '+m.piedraIndex, field.width/2, 50);
+  }
+  ctx.textAlign='start';
+}
+</script>
+
+<script>
+/* =====================================================================
+   INTERFAZ Y LÓGICA DE LA APLICACIÓN
+   ===================================================================== */
+const DEFAULT1=[
+  {loadout:'corredor', style:'balanced', lane:0, role:'correr'},
+  {loadout:'kette',    style:'balanced', lane:1, role:'zonear'},
+  {loadout:'mandoble', style:'balanced', lane:2, role:'libero'},
+  {loadout:'qtrip',    style:'balanced', lane:3, role:'libero'},
+  {loadout:'escudo',   style:'balanced', lane:4, role:'antiquete'}
+];
+// Los dos equipos empiezan con exactamente la misma configuración.
+const DEFAULT2=clone(DEFAULT1);
+let teamConfig=[clone(DEFAULT1),clone(DEFAULT2)];
+let history=[];
+let lastBatch=null;
+let presets=[], presetMemory=[];
+let selectedKey=null, lastInfoUpdate=0, sweepData=null;
+const PRESET_KEY='jugger_escenarios_v1';
+const HISTORY_KEY='jugger_historial_v1';
+const HISTORY_MAX=40;
+let batchJob=null;
+
+const PIN_SLOTS=[null,'kette','qtrip','mandoble','stab','escudo','duales']; // slot 1 puede kette
+const FREE_SLOTS=['qtrip','mandoble','stab','escudo','duales'];
+
+function buildPlayersUI(){
+  const wrap=document.getElementById('playersUI');
+  wrap.innerHTML='';
+  [0,1].forEach(team=>{
+    const block=document.createElement('div');
+    block.className='teamBlock '+(team===0?'t1':'t2');
+    const head=document.createElement('div');
+    head.className='teamHead';
+    head.innerHTML='<span class="dot" style="background:'+(team===0?'#3b82f6':'#ef4444')+'"></span>Equipo '+(team+1);
+    block.appendChild(head);
+
+    const cols=document.createElement('div');
+    cols.style.cssText='display:grid;grid-template-columns:24px 1.05fr 0.95fr 1fr 42px;gap:4px;font-size:9px;color:var(--muted);margin:0 0 4px';
+    cols.innerHTML='<span></span><span>Arma</span><span>Estilo</span><span>Rol</span><span title="L1-L4 vistos desde tu equipo">Carril</span>';
+    block.appendChild(cols);
+
+    teamConfig[team].forEach((pl,i)=>{
+      const row=document.createElement('div');
+      row.className='pRow';
+
+      const tag=document.createElement('span'); tag.className='tag';
+      tag.textContent = pl.reserve ? 'R' : (i===0 ? 'C' : ('J'+(i+1)));
+      if(pl.reserve) tag.title='Reserva: entra si un titular empieza abajo por falta grave';
+
+      // loadout select
+      let loadSel=document.createElement('select');
+      loadSel.title='Arma del jugador (alcance y comportamiento)';
+      if(i===0){
+        const o=document.createElement('option'); o.value='corredor'; o.textContent='Corredor'; loadSel.appendChild(o); loadSel.disabled=true;
+      } else if(pl.reserve){
+        ['kette',...FREE_SLOTS].forEach(k=>{
+          const o=document.createElement('option'); o.value=k; o.textContent=LOADOUTS[k].label;
+          o.title=LOADOUTS[k].label+' · alcance '+LOADOUTS[k].range.toFixed(2)+' m';
+          if(k===pl.loadout) o.selected=true; loadSel.appendChild(o);
+        });
+      } else if(i===1){
+        PIN_SLOTS.slice(1).forEach(k=>{
+          const o=document.createElement('option'); o.value=k; o.textContent=LOADOUTS[k].label;
+          o.title=LOADOUTS[k].label+' · alcance '+LOADOUTS[k].range.toFixed(2)+' m';
+          if(k===pl.loadout) o.selected=true; loadSel.appendChild(o);
+        });
+      } else {
+        FREE_SLOTS.forEach(k=>{
+          const o=document.createElement('option'); o.value=k; o.textContent=LOADOUTS[k].label;
+          o.title=LOADOUTS[k].label+' · alcance '+LOADOUTS[k].range.toFixed(2)+' m';
+          if(k===pl.loadout) o.selected=true; loadSel.appendChild(o);
+        });
+      }
+      loadSel.onchange=()=>{
+        teamConfig[team][i].loadout=loadSel.value;
+        // rol sugerido para el arma elegida (editable después)
+        teamConfig[team][i].role = loadSel.value==='corredor' ? 'correr' : (DEFAULT_ROLE[loadSel.value] || 'libero');
+        buildPlayersUI();
+      };
+
+      // style select
+      const stSel=document.createElement('select');
+      stSel.title='Estilo de juego del jugador';
+      STYLES.forEach(s=>{
+        const o=document.createElement('option'); o.value=s; o.textContent=STYLE_LABEL[s]||s; o.title=STYLE_DESC[s]||'';
+        if(s===pl.style) o.selected=true; stSel.appendChild(o);
+      });
+      stSel.onchange=()=>{ teamConfig[team][i].style=stSel.value; };
+
+      // role select: el corredor y el kette tienen sus propios roles
+      const roSel=document.createElement('select');
+      if(pl.loadout==='kette' && !KETTE_ROLES.includes(pl.role)) pl.role='zonear'; // p. ej. escenarios antiguos
+      const roleList = pl.loadout==='corredor' ? RUNNER_ROLES : (pl.loadout==='kette' ? KETTE_ROLES : ROLES.filter(r=>r!=='matar'));
+      const curRole = pl.role || (pl.loadout==='corredor' ? 'correr' : (DEFAULT_ROLE[pl.loadout]||'libero'));
+      roSel.title='Rol táctico: '+ (ROLE_DESC[curRole]||'');
+      if(pl.loadout==='kette' && pl.lane){
+        roSel.title += (pl.lane===2||pl.lane===3)
+          ? ' · En L'+pl.lane+' (interior): Zonear rinde mejor.'
+          : ' · En L'+pl.lane+' (exterior): Matar rinde mejor.';
+      }
+      roleList.forEach(r=>{
+        const o=document.createElement('option'); o.value=r; o.textContent=ROLE_LABEL[r]; o.title=ROLE_DESC[r];
+        if(r===curRole) o.selected=true; roSel.appendChild(o);
+      });
+      roSel.onchange=()=>{ teamConfig[team][i].role=roSel.value; };
+
+      // lane select
+      const laneSel=document.createElement('select');
+      laneSel.title='Carril visto desde tu equipo (L1 arriba en Eq1, abajo en Eq2)';
+      if(i===0 || pl.reserve){
+        const o=document.createElement('option'); o.textContent='—'; laneSel.appendChild(o); laneSel.disabled=true;
+      } else {
+        [1,2,3,4].forEach(l=>{
+          const o=document.createElement('option'); o.value=l; o.textContent='L'+l; o.title='Visto desde tu equipo';
+          if(l===pl.lane) o.selected=true; laneSel.appendChild(o);
+        });
+        laneSel.onchange=()=>{ setLane(team,i,parseInt(laneSel.value)); };
+      }
+
+      row.appendChild(tag); row.appendChild(loadSel); row.appendChild(stSel); row.appendChild(roSel); row.appendChild(laneSel);
+      block.appendChild(row);
+
+      // segunda línea: velocidad individual + expertise de arma
+      const sub=document.createElement('div'); sub.className='pSub';
+      const spLbl=document.createElement('span'); spLbl.textContent='Vel';
+      const spIn=document.createElement('input'); spIn.type='number'; spIn.step='0.1'; spIn.min='5'; spIn.max='32';
+      spIn.placeholder='auto'; spIn.title='Velocidad individual en km/h (vacío = automática)';
+      if(pl.speedKmh) spIn.value=pl.speedKmh;
+      spIn.onchange=()=>{ const v=parseFloat(spIn.value); teamConfig[team][i].speedKmh=(isFinite(v)&&v>0)?v:null; };
+      const exLbl=document.createElement('span'); exLbl.textContent='Exp';
+      const exSel=document.createElement('select');
+      exSel.title='Expertise con el arma: modifica acierto, ritmo y bloqueo';
+      if(pl.loadout==='corredor'){
+        const o=document.createElement('option'); o.textContent='No aplica'; exSel.appendChild(o); exSel.disabled=true;
+      } else {
+        EXP_LEVELS.forEach((e,k)=>{
+          const o=document.createElement('option'); o.value=k; o.textContent=e.label;
+          o.title=e.label+': acierto ×'+e.acc+', bloqueo ×'+e.block+', ritmo ×'+e.swing;
+          if(k===(pl.exp==null?DEFAULT_EXP:pl.exp)) o.selected=true; exSel.appendChild(o);
+        });
+        exSel.onchange=()=>{ teamConfig[team][i].exp=parseInt(exSel.value); };
+      }
+      sub.appendChild(spLbl); sub.appendChild(spIn); sub.appendChild(exLbl); sub.appendChild(exSel);
+      block.appendChild(sub);
+    });
+
+    // presets
+    const prow=document.createElement('div'); prow.className='row';
+    const psel=document.createElement('select');
+    STYLES.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=STYLE_LABEL[s]||s;psel.appendChild(o);});
+    const pbtn=document.createElement('button'); pbtn.className='sec'; pbtn.textContent='Aplicar estilo'; pbtn.style.marginTop='0';
+    pbtn.onclick=()=>{ teamConfig[team].forEach(p=>p.style=psel.value); buildPlayersUI(); setStatus('Estilo "'+psel.value+'" aplicado al Equipo '+(team+1)+'.'); };
+    prow.appendChild(psel); prow.appendChild(pbtn);
+    block.appendChild(prow);
+
+    // reserva opcional (sexto jugador)
+    const rrow=document.createElement('div'); rrow.className='row';
+    const rbtn=document.createElement('button'); rbtn.className='sec'; rbtn.style.marginTop='0';
+    rbtn.textContent = teamConfig[team].length>5 ? '− Quitar reserva' : '＋ Añadir reserva';
+    rbtn.title='La reserva solo entra si un titular empieza abajo por falta grave';
+    rbtn.onclick=()=>toggleReserve(team);
+    rrow.appendChild(rbtn);
+    block.appendChild(rrow);
+
+    wrap.appendChild(block);
+  });
+  restartAnimIfChanged();
+}
+
+function toggleReserve(team){
+  if(teamConfig[team].length>5){
+    teamConfig[team].pop();
+    setStatus('Reserva quitada del Equipo '+(team+1)+'.');
+  } else {
+    teamConfig[team].push({loadout:'mandoble', style:'balanced', lane:0, role:'libero', exp:DEFAULT_EXP, reserve:true});
+    setStatus('Reserva añadida al Equipo '+(team+1)+'.');
+  }
+  buildPlayersUI();
+}
+
+function duplicateTeam(src){
+  const dst=1-src;
+  teamConfig[dst]=clone(teamConfig[src]);
+  buildPlayersUI();
+  setStatus('Equipo '+(src+1)+' copiado al Equipo '+(dst+1)+'.');
+}
+
+function setLane(team, idx, lane){
+  const cfg=teamConfig[team];
+  // intercambiar con el jugador que tuviera ese carril (sin contar reserva ni corredor)
+  const other=cfg.findIndex((p,i)=>i!==idx && i!==0 && !p.reserve && p.lane===lane);
+  if(other>=0){ const tmp=cfg[idx].lane; cfg[idx].lane=cfg[other].lane; cfg[other].lane=tmp; }
+  else { cfg[idx].lane=lane; }
+  buildPlayersUI();
+}
+
+function setStatus(msg){ document.getElementById('status').textContent=msg; }
+
+function getOpts(){
+  const dur=parseInt(document.getElementById('duration').value)*60;
+  const wt=document.getElementById('winType').value;
+  const wv=parseInt(document.getElementById('winValue').value)||10;
+  const runner=parseFloat(document.getElementById('spdRunner').value)||23.4;
+  const armed=parseFloat(document.getElementById('spdArmed').value)||18.3;
+  const tbEl=document.getElementById('tiebreak');
+  const tiebreak=tbEl?tbEl.value:'none';
+  return {duration:dur, winType:wt, winValue:wv, speed:{runner, armed}, tiebreak};
+}
+
+/* ---------- lote (troceado para no bloquear la interfaz) ---------- */
+function pct(v){ return (v*100).toFixed(1).replace('.',',')+' %'; }
+
+function setBatchUI(active, done, total){
+  const box=document.getElementById('batchProgress');
+  const bar=document.getElementById('batchBar');
+  const txt=document.getElementById('batchText');
+  if(!box||!bar||!txt) return;
+  if(!active){ box.hidden=true; return; }
+  box.hidden=false;
+  const p=total?Math.round(done/total*100):0;
+  bar.style.width=p+'%';
+  txt.textContent=p+' % · '+done+'/'+total;
+}
+
+function cancelBatch(){
+  if(batchJob){ batchJob.cancel=true; setStatus('Cancelando lote...'); }
+}
+
+function runBatch(){
+  if(batchJob){ setStatus('Ya hay un lote en curso.'); return; }
+  const runs=clamp(parseInt(document.getElementById('runs').value)||30,1,300);
+  const opts=getOpts();
+  const errs=[].concat(validateTeamConfig(teamConfig[0],'Equipo 1'), validateTeamConfig(teamConfig[1],'Equipo 2'));
+  if(errs.length){ setStatus('Configuración no válida: '+errs.slice(0,4).join(' · ')+(errs.length>4?'…':'')); return; }
+  const cfg1=clone(teamConfig[0]), cfg2=clone(teamConfig[1]);
+  const job={runs,opts,cfg1,cfg2,done:0,wins:[0,0],ties:0,pts:[[],[]],results:[],t0:performance.now(),cancel:false};
+  batchJob=job;
+  document.getElementById('runBatchBtn').disabled=true;
+  setBatchUI(true,0,runs);
+  setStatus('Ejecutando '+runs+' simulaciones...');
+  const chunk=()=>{
+    if(batchJob!==job) return;
+    if(job.cancel){ finishBatch(job,true); return; }
+    const sliceStart=performance.now();
+    while(job.done<job.runs && performance.now()-sliceStart<45){
+      const r=job.done;
+      const seed=(r*2654435761)>>>0;
+      const res=simulateMatch(clone(job.cfg1),clone(job.cfg2),opts,seed);
+      job.results.push({seed, score:res.score.slice(), winner:res.winner, time:res.time, golden:res.golden, events:res.events, stats:res.stats});
+      if(res.winner===0)job.wins[0]++; else if(res.winner===1)job.wins[1]++; else job.ties++;
+      job.pts[0].push(res.score[0]); job.pts[1].push(res.score[1]);
+      job.done++;
+    }
+    setBatchUI(true,job.done,job.runs);
+    setStatus('Simulando... '+job.done+'/'+job.runs+' ('+Math.round(job.done/job.runs*100)+' %)'+(job.cancel?' · cancelando':''));
+    if(job.done<job.runs) setTimeout(chunk,0);
+    else finishBatch(job,false);
+  };
+  setTimeout(chunk,0);
+}
+
+function finishBatch(job, canceled){
+  if(batchJob!==job) return;
+  batchJob=null;
+  document.getElementById('runBatchBtn').disabled=false;
+  setBatchUI(false);
+  if(canceled){
+    setStatus('Lote cancelado tras '+job.done+'/'+job.runs+' partidos. No se actualizan los resultados.');
+    return;
+  }
+  const {runs,wins,ties,pts,results,opts,cfg1,cfg2}=job;
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+  const metrics=aggregateStats(results);
+  lastBatch={runs,wins,ties,pts,avg:[avg(pts[0]),avg(pts[1])],metrics,results,opts,cfg1:clone(cfg1),cfg2:clone(cfg2),ms:Math.round(performance.now()-job.t0)};
+  updateStats(lastBatch); drawWinChart(lastBatch); drawScoreChart(lastBatch); addHistory(lastBatch); renderMetrics(metrics);
+  const best=wins[0]===wins[1]?'EMPATE':(wins[0]>wins[1]?'Equipo 1':'Equipo 2');
+  setStatus('Listo: '+runs+' simulaciones en '+lastBatch.ms+' ms · '+best+' (Eq1 '+wins[0]+' · Eq2 '+wins[1]+' · Empates '+ties+').');
+}
+
+/* ---------- agregación de métricas ---------- */
+function aggregateStats(results){
+  const n=results.length||1;
+  const agg={
+    duels:{}, pinsGiven:{}, pinsReceived:{},
+    doublePins:0, possession:[0,0], rows:0, rowDist:0, avgPoint:0,
+    possessions:[0,0], pointsPerPossession:[0,0],
+    advTime:[0,0], advWindows:[0,0], advPoints:[0,0], territorial:[0,0],
+    weaponFouls:0, weaponGraves:0
+  };
+  for(const r of results){
+    const s=r.stats; if(!s) continue;
+    for(const k in s.duels){
+      const d=agg.duels[k]=agg.duels[k]||{won:0,lost:0};
+      d.won+=s.duels[k].won; d.lost+=s.duels[k].lost;
+    }
+    for(const k in s.pinsGiven) agg.pinsGiven[k]=(agg.pinsGiven[k]||0)+s.pinsGiven[k];
+    for(const k in s.pinsReceived) agg.pinsReceived[k]=(agg.pinsReceived[k]||0)+s.pinsReceived[k];
+    agg.doublePins+=s.doublePins;
+    agg.possession[0]+=s.possession[0]; agg.possession[1]+=s.possession[1];
+    agg.rows+=s.rows; agg.rowDist+=s.rowDist; agg.avgPoint+=s.avgPoint;
+    agg.possessions[0]+=s.possessions[0]; agg.possessions[1]+=s.possessions[1];
+    agg.pointsPerPossession[0]+=s.pointsPerPossession[0]; agg.pointsPerPossession[1]+=s.pointsPerPossession[1];
+    agg.advTime[0]+=s.advTime[0]; agg.advTime[1]+=s.advTime[1];
+    agg.advWindows[0]+=s.advWindows[0]; agg.advWindows[1]+=s.advWindows[1];
+    agg.advPoints[0]+=s.advPoints[0]; agg.advPoints[1]+=s.advPoints[1];
+    agg.territorial[0]+=s.territorial[0]; agg.territorial[1]+=s.territorial[1];
+    agg.weaponFouls+=s.weaponFouls||0; agg.weaponGraves+=s.weaponGraves||0;
+  }
+  agg.avgPoint/=n; agg.doublePins/=n; agg.rows/=n; agg.rowDist/=n;
+  agg.weaponFouls/=n; agg.weaponGraves/=n;
+  agg.pointsPerPossession=[agg.pointsPerPossession[0]/n, agg.pointsPerPossession[1]/n];
+  agg.territorial=[agg.territorial[0]/n, agg.territorial[1]/n];
+  agg.advWindows=[agg.advWindows[0]/n, agg.advWindows[1]/n];
+  agg.advPoints=[agg.advPoints[0]/n, agg.advPoints[1]/n];
+  agg.n=n;
+  return agg;
+}
+
+function renderMetrics(a){
+  if(!a){ document.getElementById('metricsTable').textContent='Ejecuta un lote para ver métricas.'; return; }
+  const f1=v=>v.toFixed(1), f2=v=>v.toFixed(2);
+  const duelTxt=Object.keys(a.duels).sort((x,y)=>(a.duels[y].won+a.duels[y].lost)-(a.duels[x].won+a.duels[x].lost))
+    .map(k=>k+' '+a.duels[k].won+'-'+a.duels[k].lost).join(' · ') || '–';
+  const pinTxt=k=>Object.keys(a[k]).map(x=>x+' '+a[k][x]).join(' · ')||'–';
+  const rows=[
+    ['Posesión media del jugg (s)', 'Eq1 '+f1(a.possession[0]/a.n)+' · Eq2 '+f1(a.possession[1]/a.n)],
+    ['Puntos por posesión', 'Eq1 '+f2(a.pointsPerPossession[0])+' · Eq2 '+f2(a.pointsPerPossession[1])],
+    ['Duración media del punto', f1(a.avgPoint)+' s'],
+    ['Pineos dobles por partido', f2(a.doublePins)],
+    ['Remadas por partido', f1(a.rows)+' · desplazamiento medio '+(a.rows?f1(a.rowDist/a.rows):'0')+' m'],
+    ['Superioridad numérica (tiempo medio)', 'Eq1 '+f1(a.advTime[0]/a.n)+' s · Eq2 '+f1(a.advTime[1]/a.n)+' s'],
+    ['Ventanas de superioridad por partido', 'Eq1 '+f2(a.advWindows[0])+' · Eq2 '+f2(a.advWindows[1])],
+    ['Puntos marcados en superioridad', 'Eq1 '+f2(a.advPoints[0])+' · Eq2 '+f2(a.advPoints[1])],
+    ['Dominio territorial medio', 'Eq1 '+f1(a.territorial[0])+' s · Eq2 '+f1(a.territorial[1])+' s'],
+    ['Faltas de arma por partido', f2(a.weaponFouls)+' · graves '+f2(a.weaponGraves)],
+    ['Duelos por arma (ganados-perdidos)', duelTxt],
+    ['Pineos dados', pinTxt('pinsGiven')],
+    ['Pineos recibidos', pinTxt('pinsReceived')]
+  ];
+  document.getElementById('metricsTable').innerHTML =
+    '<table><tbody>'+rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+'</tbody></table>';
+}
+
+function exportCSV(){
+  if(!lastBatch || !lastBatch.metrics){ setStatus('Ejecuta un lote primero.'); return; }
+  const a=lastBatch.metrics, n=a.n;
+  const L=[['metrica','elemento','valor']];
+  const add=(m,e,v)=>L.push([m,e,v]);
+  add('posesion_s','Eq1',(a.possession[0]/n).toFixed(2));
+  add('posesion_s','Eq2',(a.possession[1]/n).toFixed(2));
+  add('puntos_por_posession','Eq1',a.pointsPerPossession[0].toFixed(3));
+  add('puntos_por_posession','Eq2',a.pointsPerPossession[1].toFixed(3));
+  add('duracion_media_punto_s','',a.avgPoint.toFixed(2));
+  add('pineos_dobles_por_partido','',a.doublePins.toFixed(3));
+  add('remadas_por_partido','',a.rows.toFixed(3));
+  add('remada_desplazamiento_medio_m','',(a.rows?a.rowDist/a.rows:0).toFixed(3));
+  add('faltas_arma_por_partido','',a.weaponFouls.toFixed(3));
+  add('faltas_graves_por_partido','',a.weaponGraves.toFixed(3));
+  for(const tm of [0,1]){
+    add('superioridad_tiempo_medio_s','Eq'+(tm+1),(a.advTime[tm]/n).toFixed(2));
+    add('superioridad_ventanas_por_partido','Eq'+(tm+1),a.advWindows[tm].toFixed(3));
+    add('puntos_en_superioridad','Eq'+(tm+1),a.advPoints[tm].toFixed(3));
+    add('dominio_territorial_s','Eq'+(tm+1),a.territorial[tm].toFixed(2));
+  }
+  for(const k in a.duels){ add('duelos_'+k,'ganados',a.duels[k].won); add('duelos_'+k,'perdidos',a.duels[k].lost); }
+  for(const k in a.pinsGiven) add('pineos_dados_'+k,'',a.pinsGiven[k]);
+  for(const k in a.pinsReceived) add('pineos_recibidos_'+k,'',a.pinsReceived[k]);
+  const csv=L.map(l=>l.join(';')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const el=document.createElement('a'); el.href=url; el.download='jugger_metricas.csv'; el.click();
+  URL.revokeObjectURL(url);
+  setStatus('CSV exportado: jugger_metricas.csv');
+}
+
+/* ---------- exportación por partido ---------- */
+function stamp(){ return new Date().toISOString().slice(0,19).replace(/[:T]/g,'-'); }
+function downloadFile(text,name,mime){
+  const blob=new Blob([text],{type:mime||'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+
+function exportMatchesCSV(){
+  if(!lastBatch || !lastBatch.results || !lastBatch.results.length){ setStatus('Ejecuta un lote primero.'); return; }
+  const head=['partido','semilla','eq1','eq2','ganador','duracion_s','jugg_oro','posesion_eq1_s','posesion_eq2_s',
+    'puntos_por_posesion_eq1','puntos_por_posesion_eq2','duracion_media_punto_s','pineos_dobles','remadas',
+    'dominio_eq1_s','dominio_eq2_s','faltas_arma','faltas_graves'];
+  const rows=[head];
+  lastBatch.results.forEach((r,i)=>{
+    const s=r.stats||{};
+    const n=1;
+    rows.push([i+1,r.seed,r.score[0],r.score[1],r.winner===0?'Eq1':(r.winner===1?'Eq2':'empate'),
+      r.time.toFixed(2),r.golden?1:0,
+      ((s.possession&&s.possession[0])||0).toFixed(2),((s.possession&&s.possession[1])||0).toFixed(2),
+      ((s.pointsPerPossession&&s.pointsPerPossession[0])||0).toFixed(3),
+      ((s.pointsPerPossession&&s.pointsPerPossession[1])||0).toFixed(3),
+      (s.avgPoint||0).toFixed(2),s.doublePins||0,s.rows||0,
+      ((s.territorial&&s.territorial[0])||0).toFixed(2),((s.territorial&&s.territorial[1])||0).toFixed(2),
+      s.weaponFouls||0,s.weaponGraves||0]);
+  });
+  downloadFile(rows.map(r=>r.join(';')).join('\n'),'jugger_partidos_'+stamp()+'.csv','text/csv;charset=utf-8');
+  setStatus('CSV por partido exportado ('+lastBatch.results.length+' filas).');
+}
+
+function exportBatchJSON(){
+  if(!lastBatch){ setStatus('Ejecuta un lote primero.'); return; }
+  const payload={
+    version:'v3',
+    generated:new Date().toISOString(),
+    opciones:lastBatch.opts,
+    equipos:{eq1:lastBatch.cfg1,eq2:lastBatch.cfg2},
+    resumen:{simulaciones:lastBatch.runs,victorias:lastBatch.wins,empates:lastBatch.ties,
+      puntos_medios:lastBatch.avg,ms:lastBatch.ms},
+    agregado:lastBatch.metrics,
+    partidos:(lastBatch.results||[]).map((r,i)=>({indice:i+1,semilla:r.seed,marcador:r.score,
+      ganador:r.winner,tiempo:r.time,jugg_oro:!!r.golden,metricas:r.stats}))
+  };
+  downloadFile(JSON.stringify(payload,null,2),'jugger_lote_'+stamp()+'.json','application/json;charset=utf-8');
+  setStatus('JSON del lote exportado.');
+}
+
+/* ---------- exportación de imágenes ---------- */
+function downloadDataURL(url,name){
+  const a=document.createElement('a'); a.href=url; a.download=name; a.click();
+}
+function exportFieldPNG(){
+  const c=document.getElementById('field');
+  if(!c){ setStatus('No hay campo que exportar.'); return; }
+  downloadDataURL(c.toDataURL('image/png'),'jugger_campo_'+stamp()+'.png');
+  setStatus('Campo exportado como PNG.');
+}
+function exportChartsPNG(){
+  const w=document.getElementById('winChart'), s=document.getElementById('scoreChart');
+  if(!w||!s){ setStatus('No hay gráficas que exportar.'); return; }
+  const out=document.createElement('canvas');
+  out.width=w.width+s.width+12; out.height=Math.max(w.height,s.height);
+  const g=out.getContext('2d');
+  g.fillStyle='#171a21'; g.fillRect(0,0,out.width,out.height);
+  g.drawImage(w,0,0); g.drawImage(s,w.width+12,0);
+  downloadDataURL(out.toDataURL('image/png'),'jugger_graficas_'+stamp()+'.png');
+  setStatus('Gráficas exportadas como PNG.');
+}
+
+/* ---------- escenarios guardados ---------- */
+function readPresets(){
+  try{
+    const raw=localStorage.getItem(PRESET_KEY);
+    presets=raw?JSON.parse(raw):[];
+    if(!Array.isArray(presets)) presets=[];
+  }catch(e){ presets=presetMemory.slice(); }
+}
+function writePresets(){
+  presetMemory=clone(presets);
+  try{ localStorage.setItem(PRESET_KEY,JSON.stringify(presets)); return true; }
+  catch(e){ setStatus('No se pudo guardar en el navegador; los escenarios quedan solo en esta sesión.'); return false; }
+}
+function refreshPresetSelect(){
+  const sel=document.getElementById('presetSel'); if(!sel) return;
+  const cur=sel.value;
+  sel.innerHTML='';
+  if(!presets.length){
+    const o=document.createElement('option'); o.textContent='(sin escenarios)'; o.value=''; sel.appendChild(o);
+  } else {
+    presets.forEach(p=>{ const o=document.createElement('option'); o.value=p.name; o.textContent=p.name; sel.appendChild(o); });
+    if(presets.some(p=>p.name===cur)) sel.value=cur;
+  }
+}
+function savePreset(){
+  const input=document.getElementById('presetName');
+  const name=(input.value||'').trim();
+  if(!name){ setStatus('Pon un nombre al escenario.'); return; }
+  const errs=[].concat(validateTeamConfig(teamConfig[0],'Equipo 1'), validateTeamConfig(teamConfig[1],'Equipo 2'));
+  if(errs.length){ setStatus('No se guarda: '+errs.slice(0,4).join(' · ')); return; }
+  const idx=presets.findIndex(p=>p.name===name);
+  if(idx>=0 && !confirm('Ya existe un escenario «'+name+'». ¿Sobrescribirlo?')) return;
+  const entry={name, cfg1:clone(teamConfig[0]), cfg2:clone(teamConfig[1]), opts:getOpts(), savedAt:new Date().toISOString()};
+  if(idx>=0) presets[idx]=entry; else presets.push(entry);
+  writePresets(); refreshPresetSelect();
+  const sel=document.getElementById('presetSel'); if(sel) sel.value=name;
+  input.value='';
+  setStatus('Escenario «'+name+'» guardado ('+(teamConfig[0].length+teamConfig[1].length)+' jugadores).');
+}
+function loadPreset(){
+  const sel=document.getElementById('presetSel'); if(!sel) return;
+  const p=presets.find(x=>x.name===sel.value);
+  if(!p){ setStatus('Selecciona un escenario guardado.'); return; }
+  const errs=[].concat(validateTeamConfig(p.cfg1,p.name+' · Eq1'), validateTeamConfig(p.cfg2,p.name+' · Eq2'));
+  if(errs.length){ setStatus('Escenario inválido: '+errs.slice(0,4).join(' · ')); return; }
+  teamConfig=[clone(p.cfg1),clone(p.cfg2)];
+  const o=p.opts||{};
+  const setVal=(id,v)=>{ const el=document.getElementById(id); if(el && v!=null && v!=='') el.value=v; };
+  setVal('duration', o.duration?String(o.duration/60):null);
+  setVal('winType', o.winType); setVal('winValue', o.winValue); setVal('tiebreak', o.tiebreak);
+  if(o.speed){ setVal('spdRunner', o.speed.runner); setVal('spdArmed', o.speed.armed); }
+  buildPlayersUI();
+  selectedKey=null; window.__selectedKey=null;
+  setStatus('Escenario «'+p.name+'» cargado.');
+  drawField(new Match(clone(teamConfig[0]),clone(teamConfig[1]),getOpts(),12345));
+}
+function deletePreset(){
+  const sel=document.getElementById('presetSel'); if(!sel) return;
+  const name=sel.value;
+  if(!name || !presets.some(p=>p.name===name)){ setStatus('Selecciona un escenario guardado.'); return; }
+  if(!confirm('¿Borrar el escenario «'+name+'»?')) return;
+  presets=presets.filter(p=>p.name!==name);
+  writePresets(); refreshPresetSelect();
+  setStatus('Escenario «'+name+'» borrado.');
+}
+function exportPresets(){
+  if(!presets.length){ setStatus('No hay escenarios que exportar.'); return; }
+  downloadFile(JSON.stringify({version:1,presets},null,2),'jugger_escenarios_'+stamp()+'.json','application/json;charset=utf-8');
+  setStatus('Escenarios exportados ('+presets.length+').');
+}
+function importPresets(file){
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const data=JSON.parse(String(reader.result));
+      const list=Array.isArray(data)?data:(data.presets||[]);
+      const candidates=list.filter(p=>p && p.name && Array.isArray(p.cfg1) && Array.isArray(p.cfg2));
+      if(!candidates.length) throw new Error('sin escenarios válidos');
+      let added=0, skipped=0, invalid=0;
+      candidates.forEach(p=>{
+        const errs=[].concat(validateTeamConfig(p.cfg1,p.name+' · Eq1'), validateTeamConfig(p.cfg2,p.name+' · Eq2'));
+        if(errs.length){ invalid++; return; }
+        if(presets.some(x=>x.name===p.name)) skipped++;
+        else { presets.push(p); added++; }
+      });
+      writePresets(); refreshPresetSelect();
+      setStatus('Importación: '+added+' añadidos, '+skipped+' ya existían'+(invalid?', '+invalid+' inválidos':'')+'.');
+    }catch(e){
+      setStatus('JSON de escenarios inválido: '+e.message);
+    }
+    document.getElementById('presetFile').value='';
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- comparador A/B ---------- */
+function refreshABSelects(){
+  ['abA','abB'].forEach(id=>{
+    const sel=document.getElementById(id); if(!sel) return;
+    const cur=sel.value;
+    sel.innerHTML='';
+    if(!history.length){
+      const o=document.createElement('option'); o.textContent='(sin experimentos)'; o.value=''; sel.appendChild(o);
+      return;
+    }
+    history.forEach((h,i)=>{
+      const o=document.createElement('option'); o.value=String(i);
+      o.textContent='#'+(i+1)+' · '+h.runs+' sims · '+h.wins[0]+'-'+h.wins[1]+' ('+h.ties+' emp.)';
+      sel.appendChild(o);
+    });
+    if(cur!=='' && +cur<history.length) sel.value=cur;
+    else if(id==='abA') sel.value=String(Math.max(0,history.length-2));
+    else sel.value=String(history.length-1);
+  });
+  if(history.length>=2){
+    const aSel=document.getElementById('abA'), bSel=document.getElementById('abB');
+    if(aSel && bSel && aSel.value===bSel.value){
+      aSel.value=String(history.length-2);
+      bSel.value=String(history.length-1);
+    }
+    renderAB();
+  }
+}
+function renderAB(){
+  const aSel=document.getElementById('abA'), bSel=document.getElementById('abB');
+  const out=document.getElementById('abResult'); if(!aSel||!bSel||!out) return;
+  if(history.length<2){ out.textContent='Necesitas al menos dos experimentos en el historial.'; return; }
+  const ia=parseInt(aSel.value), ib=parseInt(bSel.value);
+  const A=history[ia], B=history[ib];
+  if(!A||!B){ out.textContent='Elige dos experimentos válidos.'; return; }
+  const nM=h=>h.metrics.n||h.runs;
+  const ga=(h,i)=>h.metrics.possession[i]/nM(h);
+  const pp=(h,i)=>h.metrics.pointsPerPossession[i];
+  const terr=(h,i)=>h.metrics.territorial[i];
+  const row=(label,va,vb,suf)=>{
+    const sa=(typeof va==='number'&&typeof vb==='number')?(vb-va):null;
+    let cls='';
+    if(sa!=null && Math.abs(sa)>1e-9) cls=sa>0?'deltaPos':'deltaNeg';
+    const fmt=v=>typeof v==='number'?((Math.abs(v)>=10?v.toFixed(1):v.toFixed(2))+(suf||'')):v;
+    return '<tr><td>'+label+'</td><td>'+fmt(va)+'</td><td>'+fmt(vb)+'</td><td class="'+cls+'">'+
+      (sa==null?'–':((sa>0?'+':'')+sa.toFixed(2)+(suf||'')))+'</td></tr>';
+  };
+  const pctA=(A.wins[0]/Math.max(1,A.runs)*100), pctB=(B.wins[0]/Math.max(1,B.runs)*100);
+  let html='<table><thead><tr><th>Métrica</th><th>A</th><th>B</th><th>Δ (B−A)</th></tr></thead><tbody>';
+  html+=row('% victorias Eq1',pctA,pctB,' %');
+  html+=row('% victorias Eq2',A.wins[1]/Math.max(1,A.runs)*100,B.wins[1]/Math.max(1,B.runs)*100,' %');
+  html+=row('Puntos medios Eq1',A.avg[0],B.avg[0]);
+  html+=row('Puntos medios Eq2',A.avg[1],B.avg[1]);
+  html+=row('Posesión Eq1 (s)',ga(A,0),ga(B,0));
+  html+=row('Posesión Eq2 (s)',ga(A,1),ga(B,1));
+  html+=row('Puntos/posesión Eq1',pp(A,0),pp(B,0));
+  html+=row('Puntos/posesión Eq2',pp(A,1),pp(B,1));
+  html+=row('Duración media del punto (s)',A.metrics.avgPoint,B.metrics.avgPoint);
+  html+=row('Pineos dobles/partido',A.metrics.doublePins,B.metrics.doublePins);
+  html+=row('Remadas/partido',A.metrics.rows,B.metrics.rows);
+  html+=row('Faltas de arma/partido',A.metrics.weaponFouls,B.metrics.weaponFouls);
+  html+=row('Dominio territorial Eq1 (s)',terr(A,0),terr(B,0));
+  html+=row('Dominio territorial Eq2 (s)',terr(A,1),terr(B,1));
+  html+='</tbody></table>';
+  const winner=pctA>pctB?'A':(pctB>pctA?'B':'empate');
+  const nA=A.runs, nB=B.runs;
+  const dPct=((B.wins[0]/Math.max(1,nB))-(A.wins[0]/Math.max(1,nA)))*100;
+  const dci=wilsonDiffCI(B.wins[0],nB,A.wins[0],nA);
+  const sig=(dci[0]>0||dci[1]<0);
+  const lowN=Math.min(nA,nB)<30;
+  const ciTxt=(dci[0]*100).toFixed(1).replace('.',',')+'–'+(dci[1]*100).toFixed(1).replace('.',',');
+  let note='<div class="sigNote '+(sig?'sig':'nosig')+'">Δ % victorias Eq1 (B−A): <b>'+
+    (dPct>=0?'+':'')+dPct.toFixed(1).replace('.',',')+' pp</b> · IC 95 %: '+ciTxt+' pp → '+
+    (sig?'diferencia significativa':'no concluyente')+(lowN?' · muestra pequeña (N&lt;30)':'')+'.</div>';
+  note+='<div style="margin-top:6px">Mejor % de victorias del Eq1: <b>'+winner+'</b>.</div>';
+  note+='<div style="margin-top:4px;font-size:10px">A: '+describeTeam(A.cfg1)+' vs '+describeTeam(A.cfg2)+'</div>';
+  note+='<div style="font-size:10px">B: '+describeTeam(B.cfg1)+' vs '+describeTeam(B.cfg2)+'</div>';
+  if(A.opts && B.opts && A.opts.duration!==B.opts.duration) note+='<div style="margin-top:4px;color:var(--amber)">Aviso: los experimentos tienen duración distinta.</div>';
+  out.innerHTML=html+note;
+}
+
+/* ---------- barrido de parámetros ---------- */
+function sweepValues(param,min,max,steps){
+  if(param==='expEq1'){
+    const lo=clamp(Math.round(min),0,6), hi=clamp(Math.round(max),0,6);
+    const n=clamp(steps,2,7), out=[];
+    for(let i=0;i<n;i++){ const v=Math.round(lo+(hi-lo)*i/(n-1)); if(!out.includes(v)) out.push(v); }
+    return out;
+  }
+  return Array.from({length:clamp(steps,2,12)},(_,i)=>min+(max-min)*i/(clamp(steps,2,12)-1));
+}
+function applySweepParam(cfg,param,val){
+  cfg.forEach(p=>{
+    const armed=p.loadout!=='corredor';
+    if(param==='expEq1' && armed) p.exp=clamp(Math.round(val),0,6);
+    if(param==='speedArmedEq1' && armed) p.speedKmh=val;
+    if(param==='speedRunnerEq1' && !armed) p.speedKmh=val;
+    if(param==='ketteAccEq1' && p.loadout==='kette') p.accMult=val;
+  });
+}
+function sweepDefaults(){
+  const v=document.getElementById('sweepParam').value;
+  const rng={expEq1:[0,6], speedArmedEq1:[12,26], speedRunnerEq1:[15,32], ketteAccEq1:[0.6,1.4]}[v];
+  if(!rng) return;
+  document.getElementById('sweepMin').value=rng[0];
+  document.getElementById('sweepMax').value=rng[1];
+}
+function runSweep(){
+  const param=document.getElementById('sweepParam').value;
+  const min=parseFloat(document.getElementById('sweepMin').value);
+  const max=parseFloat(document.getElementById('sweepMax').value);
+  const steps=parseInt(document.getElementById('sweepSteps').value)||7;
+  const runs=clamp(parseInt(document.getElementById('sweepRuns').value)||20,1,100);
+  if(!isFinite(min)||!isFinite(max)||max<min){ setStatus('Barrido: el máximo debe ser mayor o igual que el mínimo.'); return; }
+  const values=sweepValues(param,min,max,steps);
+  if(values.length*runs>420){ setStatus('Barrido demasiado grande: baja pasos o partidos (máx. 420).'); return; }
+  const cfgErr=[].concat(validateTeamConfig(teamConfig[0],'Equipo 1'), validateTeamConfig(teamConfig[1],'Equipo 2'));
+  if(cfgErr.length){ setStatus('Configuración no válida: '+cfgErr.slice(0,4).join(' · ')); return; }
+  const opts=getOpts();
+  const labels={expEq1:'Expertise',speedArmedEq1:'Velocidad armados (km/h)',speedRunnerEq1:'Velocidad corredor (km/h)',ketteAccEq1:'Precisión kette (×)'};
+  const points=[];
+  setStatus('Ejecutando barrido: '+values.length+' puntos × '+runs+' partidos...');
+  values.forEach((val,si)=>{
+    const cfg1=clone(teamConfig[0]);
+    applySweepParam(cfg1,param,val);
+    let w=0,t=0;
+    for(let r=0;r<runs;r++){
+      const seed=((si*100003 + r*2654435761)>>>0);
+      const res=simulateMatch(clone(cfg1),clone(teamConfig[1]),opts,seed);
+      if(res.winner===0) w++; else if(res.winner<0) t++;
+    }
+    const ci=wilson(w,runs);
+    points.push({value:val,wins:w,ties:t,runs,lo:ci[0],hi:ci[1]});
+  });
+  sweepData={param,label:labels[param]||param,points};
+  drawSweep(sweepData);
+  const best=points.reduce((a,b)=>b.wins>a.wins?b:a,points[0]);
+  document.getElementById('sweepInfo').innerHTML='Mejor valor: <b>'+best.value.toFixed(2).replace('.',',')+
+    '</b> · Eq1 gana '+best.wins+'/'+best.runs+' ('+(best.wins/best.runs*100).toFixed(1)+' %).';
+  setStatus('Barrido completado: '+points.length*runs+' partidos.');
+}
+function drawSweep(data){
+  const c=document.getElementById('sweepChart'); if(!c) return;
+  const ctx2=c.getContext('2d'), W=c.width, H=c.height;
+  ctx2.clearRect(0,0,W,H);
+  const padL=46,padR=14,padT=16,padB=34,plotW=W-padL-padR,plotH=H-padT-padB;
+  ctx2.strokeStyle='rgba(255,255,255,0.08)';
+  for(let g=0;g<=4;g++){ const y=padT+plotH*g/4; ctx2.beginPath(); ctx2.moveTo(padL,y); ctx2.lineTo(W-padR,y); ctx2.stroke(); }
+  ctx2.strokeStyle='#2a3140'; ctx2.beginPath(); ctx2.moveTo(padL,padT); ctx2.lineTo(padL,H-padB); ctx2.lineTo(W-padR,H-padB); ctx2.stroke();
+  ctx2.fillStyle='#9aa4b2'; ctx2.font='10px Segoe UI'; ctx2.textAlign='right';
+  [100,75,50,25,0].forEach((v,i)=>{ ctx2.fillText(v+'%',padL-6,padT+plotH*i/4+3); });
+  ctx2.textAlign='center';
+  if(!data||!data.points||!data.points.length) return;
+  const vals=data.points.map(p=>p.value);
+  const vMin=Math.min(...vals), vMax=Math.max(...vals);
+  const xOf=v=>padL+(vMax===vMin?plotW/2:plotW*(v-vMin)/(vMax-vMin));
+  const yOf=v=>padT+plotH*(1-v);
+  ctx2.fillStyle='#e6e9ef'; ctx2.font='11px Segoe UI';
+  ctx2.fillText(data.label,W/2,H-6);
+  // línea
+  ctx2.strokeStyle='#3b82f6'; ctx2.lineWidth=2; ctx2.beginPath();
+  data.points.forEach((p,i)=>{ const x=xOf(p.value), y=yOf(p.wins/p.runs); i?ctx2.lineTo(x,y):ctx2.moveTo(x,y); });
+  ctx2.stroke();
+  // puntos e intervalos
+  data.points.forEach(p=>{
+    const x=xOf(p.value), wr=p.wins/p.runs;
+    ctx2.strokeStyle='rgba(148,163,184,0.6)'; ctx2.lineWidth=1;
+    ctx2.beginPath(); ctx2.moveTo(x,yOf(p.lo)); ctx2.lineTo(x,yOf(p.hi)); ctx2.stroke();
+    ctx2.beginPath(); ctx2.arc(x,yOf(wr),4,0,Math.PI*2);
+    ctx2.fillStyle='#60a5fa'; ctx2.fill(); ctx2.strokeStyle='#dbeafe'; ctx2.stroke();
+    ctx2.fillStyle='#9aa4b2'; ctx2.font='9px Segoe UI';
+    ctx2.fillText(p.value.toFixed(p.value<10?1:0).replace('.',','),x,H-padB+14);
+  });
+}
+
+/* ---------- torneo round-robin ---------- */
+function runTournament(){
+  const runs=clamp(parseInt(document.getElementById('tourRuns').value)||5,1,50);
+  const curErr=validateTeamConfig(teamConfig[0],'Actual');
+  if(curErr.length){ setStatus('Configuración actual no válida: '+curErr.slice(0,4).join(' · ')); return; }
+  const parts=presets.filter(p=>validateTeamConfig(p.cfg1,p.name).length===0)
+    .map(p=>({name:p.name,cfg:p.cfg1})).concat([{name:'Actual',cfg:teamConfig[0]}]);
+  if(parts.length<2){ setStatus('Guarda al menos dos escenarios válidos para jugar un torneo.'); return; }
+  const total=parts.length*(parts.length-1)*runs;
+  if(total>600){ setStatus('Torneo demasiado grande: baja los partidos por enfrentamiento (máx. 600).'); return; }
+  const opts=getOpts();
+  const rows=parts.map(p=>({name:p.name,pj:0,v:0,e:0,d:0,pf:0,pc:0}));
+  const rec=(row,gf,gc)=>{ row.pj++; row.pf+=gf; row.pc+=gc; if(gf>gc)row.v++; else if(gf<gc)row.d++; else row.e++; };
+  for(let i=0;i<parts.length;i++) for(let j=i+1;j<parts.length;j++){
+    for(let k=0;k<runs;k++){
+      const seedA=((i*73856093) ^ (j*19349663) ^ (k*83492791) ^ 0x9e3779b9)>>>0;
+      const r1=simulateMatch(clone(parts[i].cfg),clone(parts[j].cfg),opts,seedA);
+      rec(rows[i],r1.score[0],r1.score[1]); rec(rows[j],r1.score[1],r1.score[0]);
+      const r2=simulateMatch(clone(parts[j].cfg),clone(parts[i].cfg),opts,(seedA^0x85ebca6b)>>>0);
+      rec(rows[j],r2.score[0],r2.score[1]); rec(rows[i],r2.score[1],r2.score[0]);
+    }
+  }
+  rows.sort((a,b)=> b.v-a.v || ((b.pf-b.pc)-(a.pf-a.pc)) || b.pf-a.pf);
+  let html='<table><thead><tr><th>#</th><th>Escenario</th><th>PJ</th><th>V</th><th>E</th><th>D</th><th>PF</th><th>PC</th><th>DIF</th></tr></thead><tbody>';
+  rows.forEach((r,i)=>{
+    html+='<tr><td>'+(i+1)+'</td><td>'+r.name+'</td><td>'+r.pj+'</td><td>'+r.v+'</td><td>'+r.e+'</td><td>'+r.d+
+      '</td><td>'+r.pf+'</td><td>'+r.pc+'</td><td>'+(r.pf-r.pc>=0?'+':'')+(r.pf-r.pc)+'</td></tr>';
+  });
+  html+='</tbody></table>';
+  document.getElementById('tourResult').innerHTML=html;
+  setStatus('Torneo completado: '+parts.length+' participantes, '+total+' partidos.');
+}
+
+/* ---------- comparación con vídeo real ---------- */
+function downloadVideoTemplate(){
+  const n=lastBatch?(lastBatch.metrics.n||lastBatch.runs):1;
+  const m=lastBatch?lastBatch.metrics:null;
+  const tpl={
+    titulo:'Métricas de un partido real (plantilla: sustituye los valores)',
+    metricas:{
+      puntos: lastBatch?lastBatch.avg.slice():[0,0],
+      posesion_s: m?[+(m.possession[0]/n).toFixed(1), +(m.possession[1]/n).toFixed(1)]:[0,0],
+      duracion_media_punto_s: m?+m.avgPoint.toFixed(1):0,
+      pineos_dobles: m?+m.doublePins.toFixed(1):0,
+      remadas: m?+m.rows.toFixed(1):0,
+      faltas_arma: m?+m.weaponFouls.toFixed(1):0,
+      duelos:{ kette:{ ganados:0, perdidos:0 } }
+    }
+  };
+  downloadFile(JSON.stringify(tpl,null,2),'jugger_analisis_partido_'+stamp()+'.json','application/json;charset=utf-8');
+  setStatus('Plantilla de análisis descargada: sustituye los valores por los del partido real.');
+}
+function importVideoAnalysis(file){
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{ const data=JSON.parse(String(reader.result)); renderVideoCompare(data); }
+    catch(e){ document.getElementById('videoResult').textContent='JSON inválido: '+e.message; }
+    document.getElementById('videoFile').value='';
+  };
+  reader.readAsText(file);
+}
+function renderVideoCompare(data){
+  const out=document.getElementById('videoResult');
+  if(!lastBatch){ out.textContent='Ejecuta un lote primero para comparar con el partido real.'; return; }
+  if(!data || typeof data!=='object'){ out.textContent='El JSON no contiene un objeto válido.'; return; }
+  const m=data.metricas||data.metrics||{};
+  const get=(...keys)=>{
+    for(const k of keys){ if(m[k]!=null) return m[k]; if(data[k]!=null) return data[k]; }
+    return null;
+  };
+  const n=lastBatch.metrics.n||lastBatch.runs;
+  const rows=[];
+  const add=(label,real,sim,unit)=>{
+    if(real==null) return;
+    const r=Number(real); if(!isFinite(r)) return;
+    const s=Number(sim);
+    const d=isFinite(s)?s-r:null;
+    rows.push({label,real:r,sim:isFinite(s)?s:null,delta:d,unit:unit||''});
+  };
+  const points=get('puntos','points','score');
+  if(Array.isArray(points)&&points.length>=2){
+    add('Puntos Eq1',points[0],lastBatch.avg[0]);
+    add('Puntos Eq2',points[1],lastBatch.avg[1]);
+  }
+  const poss=get('posesion_s','possession_s','posesion','possession');
+  if(Array.isArray(poss)&&poss.length>=2){
+    add('Posesión Eq1 (s)',poss[0],lastBatch.metrics.possession[0]/n);
+    add('Posesión Eq2 (s)',poss[1],lastBatch.metrics.possession[1]/n);
+  }
+  add('Duración media del punto (s)',get('duracion_media_punto_s','duracion_punto_s','avg_point_s'),lastBatch.metrics.avgPoint);
+  add('Pineos dobles/partido',get('pineos_dobles','double_pins','doublePins'),lastBatch.metrics.doublePins);
+  add('Remadas/partido',get('remadas','rows'),lastBatch.metrics.rows);
+  add('Faltas de arma/partido',get('faltas_arma','weapon_fouls'),lastBatch.metrics.weaponFouls);
+  const duels=get('duelos','duels');
+  if(duels && typeof duels==='object'){
+    for(const k in duels){
+      const d=duels[k]||{};
+      const key=d.ganados!=null?'ganados':(d.won!=null?'won':null);
+      const keyL=d.perdidos!=null?'perdidos':(d.lost!=null?'lost':null);
+      const agg=lastBatch.metrics.duels[k]||{won:0,lost:0};
+      if(key) add('Duelos '+k+' ganados',d[key],agg.won/n);
+      if(keyL) add('Duelos '+k+' perdidos',d[keyL],agg.lost/n);
+    }
+  }
+  if(!rows.length){ out.textContent='No se han encontrado métricas comparables en el JSON (mira «Formato esperado»).'; return; }
+  const fmt=v=>Math.abs(v)>=10?v.toFixed(1):v.toFixed(2);
+  let html='<table><thead><tr><th>Métrica</th><th>Real</th><th>Simulado</th><th>Δ</th></tr></thead><tbody>';
+  rows.forEach(r=>{
+    const cls=r.delta==null?'':(r.delta>0?'deltaPos':(r.delta<0?'deltaNeg':''));
+    html+='<tr><td>'+r.label+'</td><td>'+fmt(r.real)+r.unit+'</td><td>'+(r.sim==null?'–':fmt(r.sim)+r.unit)+
+      '</td><td class="'+cls+'">'+(r.delta==null?'–':(r.delta>0?'+':'')+fmt(r.delta)+r.unit)+'</td></tr>';
+  });
+  html+='</tbody></table>';
+  if(data.titulo) html='<div style="margin-bottom:5px;color:var(--txt)"><b>'+data.titulo+'</b></div>'+html;
+  const realDur=get('duracion_s','duration_s');
+  if(realDur && lastBatch.opts.duration && Math.abs(Number(realDur)-lastBatch.opts.duration)>1)
+    html+='<div style="margin-top:5px;color:var(--amber)">Aviso: duración del vídeo '+realDur+' s vs lote '+lastBatch.opts.duration+' s.</div>';
+  out.innerHTML=html;
+}
+
+/* ---------- selección de jugador ---------- */
+function playerName(p){
+  if(!p) return '—';
+  return 'Eq'+(p.team+1)+' '+((LOADOUTS[p.loadout]&&LOADOUTS[p.loadout].label)||p.loadout)+(p.runner?' (corredor)':'');
+}
+function findPlayerByKey(k){
+  if(!animMatch || !k) return null;
+  return animMatch.players.find(p=>p.team+'-'+p.idx===k) || null;
+}
+function describeObjective(p,o){
+  if(!o) return '—';
+  if(p.state==='bench') return 'En el banquillo';
+  if(p.state==='down') return p.pinned ? 'Pineado por '+playerName(p.pinnedBy) : 'Caído: espera para levantarse ('+p.penalty+' piedras)';
+  if(p.carrying) return 'Lleva el jugg hacia la base rival';
+  if(o.pin) return 'Va a pinear a un rival';
+  if(o.escort) return 'Escolta a '+playerName(animMatch.escortAlly(p));
+  if(o.fightRunner) return 'Busca la pelea con el corredor rival';
+  if(o.fetch) return 'Va a por el jugg fuera del campo';
+  if(o.reenter) return 'Vuelve al campo por el camino más corto';
+  if(o.retreat) return 'Retrocede: no avanza solo';
+  if(o.engage && o.target) return 'Combate contra '+playerName(o.target);
+  if(o.x!=null) return 'Se mueve a ('+o.x.toFixed(1)+', '+o.y.toFixed(1)+')';
+  return '—';
+}
+function renderPlayerInfo(p){
+  const el=document.getElementById('playerInfo'); if(!el) return;
+  if(!p){ el.textContent='Pincha un jugador en el campo para ver su ficha.'; return; }
+  const stateTxt = p.state==='bench' ? 'Reserva (banquillo)' :
+    (p.state==='down' ? (p.pinned?'Caído y pineado':(p.needsRise?'Caído, listo para levantarse':'Caído')) : 'Activo');
+  const expTxt = p.runner ? '—' : EXP_LEVELS[p.exp].label;
+  let obj='—';
+  try{ obj=describeObjective(p, animMatch ? animMatch.objective(p) : null); }catch(e){ obj='—'; }
+  const rel=[];
+  if(p.carrying) rel.push('Lleva el jugg');
+  if(p.pinnedBy) rel.push('Pineado por '+playerName(p.pinnedBy));
+  if(p.fighting) rel.push('Luchando con '+playerName(p.fighting));
+  if(p.threatenedBy) rel.push('Amenazado por '+playerName(p.threatenedBy));
+  if(p.doublePinTarget) rel.push('Amenaza a '+playerName(p.doublePinTarget));
+  try{ const esc=animMatch?animMatch.escortAlly(p):null; if(esc) rel.push('Escolta a '+playerName(esc)); }catch(e){}
+  if(p.outT>0) rel.push('Fuera del campo ('+p.outT.toFixed(1)+' s)');
+  const lane = p.reserve && p.state==='bench' ? '—' : (p.lane?'L'+p.lane:'—');
+  el.innerHTML='<b>'+playerName(p)+'</b> · '+stateTxt+
+    '<div class="piGrid">'+
+    '<span>Rol: <b>'+ROLE_LABEL[p.role]+'</b></span>'+
+    '<span>Estilo: <b>'+STYLE_LABEL[p.style]+'</b></span>'+
+    '<span>Carril: <b>'+lane+'</b></span>'+
+    '<span>Expertise: <b>'+expTxt+'</b></span>'+
+    '<span>Velocidad: <b>'+(p.speed*3.6).toFixed(1)+' km/h</b></span>'+
+    '<span>Penalización: <b>'+p.penalty+' piedras</b></span>'+
+    '</div><div style="margin-top:4px">Objetivo: <b>'+obj+'</b></div>'+
+    (rel.length?'<div>Relaciones: '+rel.join(' · ')+'</div>':'');
+}
+function onFieldClick(ev){
+  if(!animMatch) return;
+  const c=document.getElementById('field');
+  const rect=c.getBoundingClientRect();
+  const px=(ev.clientX-rect.left)/rect.width*c.width;
+  const py=(ev.clientY-rect.top)/rect.height*c.height;
+  const mx=(px-FIELD_OX)/SC - FIELD_MARGIN;
+  const my=(py-FIELD_OY)/SC - FIELD_MARGIN;
+  let best=null, bd=1e9;
+  for(const p of animMatch.players){
+    if(p.state==='bench') continue;
+    const d=Math.hypot(p.x-mx, p.y-my);
+    if(d<bd){ bd=d; best=p; }
+  }
+  if(!best || bd>1.4){ selectedKey=null; window.__selectedKey=null; renderPlayerInfo(null); drawField(animMatch); return; }
+  selectedKey=best.team+'-'+best.idx; window.__selectedKey=selectedKey;
+  renderPlayerInfo(best); drawField(animMatch);
+}
+
+/* ---------- marcadores de la timeline ---------- */
+function drawTimelineEvents(){
+  const c=document.getElementById('tlEvents'); if(!c) return;
+  const g=c.getContext('2d'), W=c.width, H=c.height;
+  g.clearRect(0,0,W,H);
+  g.fillStyle='#0c0f14'; g.fillRect(0,0,W,H);
+  if(!animMatch || !animMatch.events) return;
+  const dur=animMatch.opts.duration||1;
+  const col={point:'#f5c542',down:'#6b7280',pin:'#eab308',doublepin:'#fb923c',row:'#38bdf8',fight:'#f97316',foul:'#ef4444',golden:'#a855f7'};
+  const filt={point:'fPoint',down:'fDown',pin:'fPin',doublepin:'fPin',row:'fRow',fight:'fFight',foul:'fFoul',golden:null};
+  const on=t=>{ const id=filt[t]; if(!id) return true; const el=document.getElementById(id); return !el||el.checked; };
+  for(const e of animMatch.events){
+    if(!on(e.type)) continue;
+    const x=clamp(e.t/dur,0,1)*W;
+    g.fillStyle=col[e.type]||'#9aa4b2';
+    g.globalAlpha=e.type==='row'?0.55:0.95;
+    g.fillRect(x-0.7,1,1.4,H-2);
+  }
+  g.globalAlpha=1;
+  const px=clamp(animMatch.t/dur,0,1)*W;
+  g.fillStyle='#ffffff'; g.fillRect(px-1,0,2,H);
+}
+
+function updateStats(b){
+  document.getElementById('stT1').textContent=b.wins[0];
+  document.getElementById('stT2').textContent=b.wins[1];
+  document.getElementById('stTie').textContent=b.ties;
+  document.getElementById('stPts1').textContent=b.avg[0].toFixed(1);
+  document.getElementById('stPts2').textContent=b.avg[1].toFixed(1);
+  const c0=wilson(b.wins[0],b.runs), c1=wilson(b.wins[1],b.runs);
+  const rng=c=>(c[0]*100).toFixed(1).replace('.',',')+'–'+(c[1]*100).toFixed(1).replace('.',',')+' %';
+  document.getElementById('ciLine').innerHTML =
+    'IC 95 % victorias · Eq1 <b>'+pct(b.wins[0]/Math.max(1,b.runs))+'</b> ('+rng(c0)+') · '+
+    'Eq2 <b>'+pct(b.wins[1]/Math.max(1,b.runs))+'</b> ('+rng(c1)+')';
+}
+
+function drawWinChart(b){
+  const c=document.getElementById('winChart'), ctx=c.getContext('2d');
+  const W=c.width,H=c.height; ctx.clearRect(0,0,W,H);
+  const padL=40,padB=32,padT=16,padR=16,plotW=W-padL-padR,plotH=H-padT-padB;
+  const maxV=Math.max(1,b.wins[0],b.wins[1],b.ties);
+  ctx.strokeStyle='#2a3140'; ctx.beginPath(); ctx.moveTo(padL,padT); ctx.lineTo(padL,H-padB); ctx.lineTo(W-padR,H-padB); ctx.stroke();
+  const bars=[{l:'Eq.1',v:b.wins[0],c:'#3b82f6'},{l:'Eq.2',v:b.wins[1],c:'#ef4444'},{l:'Empates',v:b.ties,c:'#6b7280'}];
+  const bw=plotW/bars.length*0.55;
+  bars.forEach((bar,i)=>{
+    const cx=padL+plotW/bars.length*(i+0.5), h=(bar.v/maxV)*plotH;
+    ctx.fillStyle=bar.c; ctx.fillRect(cx-bw/2,H-padB-h,bw,h);
+    ctx.fillStyle='#e6e9ef'; ctx.font='bold 12px Segoe UI'; ctx.textAlign='center'; ctx.fillText(bar.v,cx,H-padB-h-5);
+    ctx.fillStyle='#9aa4b2'; ctx.font='11px Segoe UI'; ctx.fillText(bar.l,cx,H-padB+15); ctx.textAlign='start';
+  });
+  ctx.strokeStyle='rgba(255,255,255,0.06)';
+  for(let g=0;g<=4;g++){const y=padT+plotH*g/4;ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(W-padR,y);ctx.stroke();}
+}
+
+function drawScoreChart(b){
+  const c=document.getElementById('scoreChart'), ctx=c.getContext('2d');
+  const W=c.width,H=c.height; ctx.clearRect(0,0,W,H);
+  const padL=38,padB=28,padT=18,padR=14,plotW=W-padL-padR,plotH=H-padT-padB;
+  const all=[...b.pts[0],...b.pts[1]]; const maxV=Math.max(2,...all); const n=b.pts[0].length;
+  ctx.strokeStyle='rgba(255,255,255,0.06)';
+  for(let g=0;g<=4;g++){const y=padT+plotH*g/4;ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(W-padR,y);ctx.stroke();}
+  ctx.strokeStyle='#2a3140'; ctx.beginPath(); ctx.moveTo(padL,padT); ctx.lineTo(padL,H-padB); ctx.lineTo(W-padR,H-padB); ctx.stroke();
+  const xOf=i=>padL+(n<=1?0:plotW*i/(n-1));
+  const yOf=v=>H-padB-(v/maxV)*plotH;
+  function line(arr,col){ ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath(); arr.forEach((v,i)=>{const x=xOf(i),y=yOf(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}); ctx.stroke(); if(n<=40){ctx.fillStyle=col;arr.forEach((v,i)=>{ctx.beginPath();ctx.arc(xOf(i),yOf(v),2,0,Math.PI*2);ctx.fill();});} }
+  line(b.pts[0],'#3b82f6'); line(b.pts[1],'#ef4444');
+  ctx.fillStyle='#3b82f6';ctx.fillRect(padL,3,9,9); ctx.fillStyle='#9aa4b2';ctx.font='11px Segoe UI';ctx.fillText('Eq.1',padL+13,11);
+  ctx.fillStyle='#ef4444';ctx.fillRect(padL+70,3,9,9); ctx.fillStyle='#9aa4b2';ctx.fillText('Eq.2',padL+83,11);
+}
+
+function describeTeam(cfg){
+  const counts={};
+  cfg.forEach(p=>{counts[p.loadout]=(counts[p.loadout]||0)+1;});
+  const base=Object.entries(counts).map(([k,v])=>v>1?k+'×'+v:k).join(' ');
+  // resumen de roles (Z zonear, A antiquete, EK/EA escoltas, L líbero; RC/RA/RD/RS del corredor)
+  const abbr={zonear:'Z',antiquete:'A',escolta_kette:'EK',escolta_antikette:'EA',libero:'L',matar:'M',
+              correr:'RC',apoyar:'RA'};
+  const roles={};
+  cfg.forEach(p=>{
+    const r=abbr[p.role||(p.loadout==='corredor'?'correr':DEFAULT_ROLE[p.loadout])||'libero'];
+    if(!r) return;
+    roles[r]=(roles[r]||0)+1;
+  });
+  const rtxt=Object.entries(roles).map(([k,v])=>k+v).join('');
+  return base + (rtxt?' · '+rtxt:'');
+}
+
+/* ---------- historial persistente ---------- */
+function readHistory(){
+  try{
+    const raw=localStorage.getItem(HISTORY_KEY);
+    if(!raw) return;
+    const list=JSON.parse(raw);
+    if(Array.isArray(list)){
+      history=list.filter(h=>h && typeof h==='object' && Array.isArray(h.wins) && Array.isArray(h.cfg1) &&
+        h.metrics && typeof h.metrics==='object' && Array.isArray(h.cfg2)).slice(-HISTORY_MAX);
+    }
+  }catch(e){ history=[]; }
+}
+function writeHistory(){
+  try{ localStorage.setItem(HISTORY_KEY,JSON.stringify(history.slice(-HISTORY_MAX))); }
+  catch(e){ /* sin persistencia: seguimos en memoria */ }
+}
+function historyRow(b, num){
+  const tr=document.createElement('tr');
+  tr.dataset.idx=String(num-1);
+  const winner=b.wins[0]===b.wins[1]?'Empate':(b.wins[0]>b.wins[1]?'Eq.1':'Eq.2');
+  const wc=b.wins[0]===b.wins[1]?'tie':(b.wins[0]>b.wins[1]?'t1':'t2');
+  const c0=wilson(b.wins[0],b.runs), c1=wilson(b.wins[1],b.runs);
+  const rng=c=>(c[0]*100).toFixed(0)+'-'+(c[1]*100).toFixed(0);
+  tr.innerHTML='<td>'+num+'</td><td>'+b.runs+'</td><td>'+((b.opts&&b.opts.duration||720)/60)+' min</td>'+
+    '<td><span class="pill t1">'+describeTeam(b.cfg1)+'</span></td>'+
+    '<td><span class="pill t2">'+describeTeam(b.cfg2)+'</span></td>'+
+    '<td>'+b.wins[0]+'</td><td>'+b.wins[1]+'</td><td>'+b.ties+'</td>'+
+    '<td title="Intervalo de Wilson al 95 %">'+rng(c0)+' / '+rng(c1)+'</td>'+
+    '<td><span class="pill '+wc+'">'+winner+'</span></td>';
+  return tr;
+}
+function renderHistoryTable(){
+  const tb=document.querySelector('#historyTable tbody'); if(!tb) return;
+  tb.innerHTML='';
+  for(let i=history.length-1;i>=0;i--) tb.appendChild(historyRow(history[i],i+1));
+  refreshABSelects();
+}
+function clearHistory(){
+  if(!history.length){ setStatus('No hay historial que borrar.'); return; }
+  if(!confirm('¿Borrar todo el historial de experimentos?')) return;
+  history=[];
+  try{ localStorage.removeItem(HISTORY_KEY); }catch(e){}
+  renderHistoryTable();
+  document.getElementById('abResult').textContent='Necesitas al menos dos experimentos en el historial.';
+  setStatus('Historial borrado.');
+}
+function exportHistory(){
+  if(!history.length){ setStatus('No hay historial que exportar.'); return; }
+  downloadFile(JSON.stringify({version:1,historial:history},null,2),'jugger_historial_'+stamp()+'.json','application/json;charset=utf-8');
+  setStatus('Historial exportado ('+history.length+' experimentos).');
+}
+
+function addHistory(b){
+  const entry={runs:b.runs,wins:b.wins.slice(),ties:b.ties,avg:b.avg.slice(),metrics:b.metrics,
+               opts:b.opts,cfg1:clone(b.cfg1),cfg2:clone(b.cfg2),ms:b.ms};
+  history.push(entry);
+  if(history.length>HISTORY_MAX) history=history.slice(-HISTORY_MAX);
+  writeHistory();
+  renderHistoryTable();
+  if(history.length>=2){
+    const a=document.getElementById('abA'), b=document.getElementById('abB');
+    if(a && b){ a.value=String(history.length-2); b.value=String(history.length-1); renderAB(); }
+  }
+}
+
+/* ---------- partido visual con timeline ---------- */
+let animMatch=null, running=false, animRAF=null, animPaused=false, animSetup=null;
+
+function fmtTime(t){
+  const m=Math.floor(t/60), s=Math.floor(t%60);
+  return m+':'+String(s).padStart(2,'0');
+}
+
+function updateTimeline(){
+  const sl=document.getElementById('tlSlider');
+  if(!animMatch){ drawTimelineEvents(); return; }
+  sl.max = animMatch.opts.duration;
+  sl.value = Math.min(animMatch.t, animMatch.opts.duration);
+  document.getElementById('tlTime').textContent = animMatch.golden ? 'ORO' : fmtTime(Math.min(animMatch.t,animMatch.opts.duration));
+  drawTimelineEvents();
+}
+
+function startAnimLoop(){
+  if(animRAF) cancelAnimationFrame(animRAF);
+  let acc=0, last=performance.now();
+  function frame(now){
+    const dtReal=Math.min(0.1,(now-last)/1000); last=now;
+    if(!animPaused && animMatch && !animMatch.finished){
+      const speed=parseFloat(document.getElementById('animSpeed').value)||1;
+      acc+=dtReal*speed*6;
+      let steps=Math.floor(acc/0.05); acc-=steps*0.05; steps=Math.min(steps,20);
+      for(let i=0;i<steps && !animMatch.finished;i++) animMatch.step(0.05);
+    }
+    drawField(animMatch);
+    updateTimeline();
+    if(selectedKey && now-lastInfoUpdate>300){
+      lastInfoUpdate=now;
+      const sp=findPlayerByKey(selectedKey);
+      if(sp) renderPlayerInfo(sp);
+    }
+    if(animMatch && animMatch.finished && !animPaused){
+      running=false;
+      const r=animMatch.result();
+      const w=r.winner===-1?'EMPATE':'Gana Equipo '+(r.winner+1);
+      setStatus('Partido finalizado → '+w+' · '+r.score[0]+'-'+r.score[1]+' · puedes retroceder con la timeline.');
+      return;
+    }
+    animRAF=requestAnimationFrame(frame);
+  }
+  animRAF=requestAnimationFrame(frame);
+}
+
+function randomSeed(){
+  const el=document.getElementById('animSeed');
+  if(!el) return;
+  el.value=String((Math.random()*1e9)|0);
+  setStatus('Semilla generada: '+el.value+' (pulsa «Ver un partido»).');
+}
+
+/* Si cambia la configuración o las opciones, el partido visual se reinicia
+   con los nuevos parámetros (manteniendo la semilla salvo que se edite). */
+let animSig=null;
+function animSignature(){
+  const seedEl=document.getElementById('animSeed');
+  return JSON.stringify({c1:teamConfig[0], c2:teamConfig[1], o:getOpts(), s:seedEl?seedEl.value:''});
+}
+function restartAnimIfChanged(){
+  if(!animMatch || !animSetup) return;
+  const sig=animSignature();
+  if(sig===animSig) return;
+  animSig=sig;
+  const wasRunning = running && !animPaused && !animMatch.finished;
+  const seedEl=document.getElementById('animSeed');
+  const sv=seedEl?parseInt(seedEl.value):NaN;
+  const seed=(isFinite(sv)&&sv>=0)?(sv>>>0):animSetup.seed;
+  animSetup={cfg1:clone(teamConfig[0]), cfg2:clone(teamConfig[1]), opts:getOpts(), seed};
+  animMatch=new Match(clone(animSetup.cfg1),clone(animSetup.cfg2),animSetup.opts,animSetup.seed);
+  selectedKey=null; window.__selectedKey=null; renderPlayerInfo(null);
+  animPaused=!wasRunning;
+  document.getElementById('tlPlay').textContent=animPaused?'▶':'⏸';
+  updateTimeline();
+  drawField(animMatch);
+  setStatus('Parámetros cambiados: partido visual reiniciado'+(animPaused?' en pausa':'')+' con la nueva configuración.');
+  if(wasRunning && !animRAF) startAnimLoop();
+}
+
+function playOne(){
+  if(running) return;
+  const cfgErr=[].concat(validateTeamConfig(teamConfig[0],'Equipo 1'), validateTeamConfig(teamConfig[1],'Equipo 2'));
+  if(cfgErr.length){ setStatus('Configuración no válida: '+cfgErr.slice(0,4).join(' · ')); return; }
+  const opts=getOpts();
+  const seedEl=document.getElementById('animSeed');
+  const sv=seedEl?parseInt(seedEl.value):NaN;
+  const seed=(isFinite(sv)&&sv>=0)?(sv>>>0):((Math.random()*1e9)|0);
+  if(seedEl) seedEl.value=String(seed);
+  animSetup={cfg1:clone(teamConfig[0]), cfg2:clone(teamConfig[1]), opts, seed};
+  animMatch=new Match(clone(animSetup.cfg1),clone(animSetup.cfg2),animSetup.opts,animSetup.seed);
+  animSig=animSignature();
+  selectedKey=null; window.__selectedKey=null; renderPlayerInfo(null);
+  animPaused=false;
+  document.getElementById('tlPlay').textContent='⏸';
+  running=true;
+  setStatus('Reproduciendo un partido (semilla '+seed+')...');
+  updateTimeline();
+  startAnimLoop();
+}
+
+/* Retrocede o avanza: al retroceder se re-simula desde el inicio (determinista). */
+function seekTo(t){
+  if(!animSetup) return;
+  t=clamp(t,0,animSetup.opts.duration);
+  if(!animMatch || t < animMatch.t || animMatch.finished){
+    animMatch=new Match(clone(animSetup.cfg1),clone(animSetup.cfg2),animSetup.opts,animSetup.seed);
+  }
+  let guard=0;
+  while(animMatch.t < t && !animMatch.finished && guard<40000){ animMatch.step(0.05); guard++; }
+  drawField(animMatch);
+  updateTimeline();
+}
+
+function seekRelative(dt){
+  if(!animMatch){ playOne(); return; }
+  seekTo(animMatch.t + dt);
+}
+
+function seekFromSlider(v){
+  seekTo(parseFloat(v)||0);
+}
+
+function togglePause(){
+  if(!animMatch){ playOne(); return; }
+  // Partido terminado: el botón actúa como repetir.
+  if(animMatch.finished && !animPaused){
+    seekTo(0);
+    running=true; startAnimLoop();
+    setStatus('Reproduciendo...');
+    return;
+  }
+  animPaused=!animPaused;
+  document.getElementById('tlPlay').textContent = animPaused ? '▶' : '⏸';
+  if(!animPaused){
+    if(!running){ running=true; startAnimLoop(); }
+  }
+  setStatus(animPaused ? 'Pausado.' : 'Reproduciendo...');
+}
+
+/* ---------- reset ---------- */
+function resetAll(){
+  if(animRAF) cancelAnimationFrame(animRAF);
+  if(batchJob){ batchJob.cancel=true; batchJob=null; setBatchUI(false); }
+  const rb=document.getElementById('runBatchBtn'); if(rb) rb.disabled=false;
+  running=false; animMatch=null; animSetup=null; animPaused=false; animSig=null;
+  selectedKey=null; window.__selectedKey=null; renderPlayerInfo(null);
+  document.getElementById('tlPlay').textContent='⏸';
+  document.getElementById('tlSlider').value=0;
+  document.getElementById('tlTime').textContent='0:00';
+  const seedEl=document.getElementById('animSeed'); if(seedEl) seedEl.value='';
+  document.getElementById('metricsTable').textContent='Ejecuta un lote para ver métricas.';
+  document.getElementById('ciLine').textContent='El intervalo de confianza aparecerá tras el primer lote.';
+  const tb=document.getElementById('tiebreak'); if(tb) tb.value='golden';
+  teamConfig=[clone(DEFAULT1),clone(DEFAULT2)];
+  history=[]; lastBatch=null; sweepData=null;
+  try{ localStorage.removeItem(HISTORY_KEY); }catch(e){}
+  renderHistoryTable();
+  ['stT1','stT2','stTie','stPts1','stPts2'].forEach(id=>document.getElementById(id).textContent='–');
+  document.getElementById('winChart').getContext('2d').clearRect(0,0,9999,9999);
+  document.getElementById('scoreChart').getContext('2d').clearRect(0,0,9999,9999);
+  document.getElementById('sweepChart').getContext('2d').clearRect(0,0,9999,9999);
+  document.getElementById('sweepInfo').textContent='Elige el parámetro y ejecuta el barrido.';
+  document.getElementById('abResult').textContent='Necesitas al menos dos experimentos en el historial.';
+  document.getElementById('tourResult').textContent='Guarda al menos dos escenarios para jugar un torneo.';
+  document.getElementById('videoResult').textContent='El JSON debe incluir «metricas» o «metrics» con posesión, puntos, etc.';
+  document.getElementById('presetName').value='';
+  refreshABSelects();
+  buildPlayersUI();
+  drawTimelineEvents();
+  drawField(new Match(clone(teamConfig[0]),clone(teamConfig[1]),getOpts(),12345));
+  setStatus('Reiniciado. Configura y vuelve a simular.');
+}
+
+/* arranque */
+readPresets();
+refreshPresetSelect();
+readHistory();
+renderHistoryTable();
+refreshABSelects();
+document.getElementById('field').addEventListener('click', onFieldClick);
+document.getElementById('tlEvents').addEventListener('click', ev=>{
+  if(!animMatch) return;
+  const c=document.getElementById('tlEvents');
+  const r=c.getBoundingClientRect();
+  const frac=clamp((ev.clientX-r.left)/Math.max(1,r.width),0,1);
+  seekTo(frac*(animMatch.opts.duration||1));
+});
+/* atajos de teclado (se ignoran al escribir en formularios) */
+document.addEventListener('keydown', ev=>{
+  const tag=(ev.target&&ev.target.tagName||'').toLowerCase();
+  if(tag==='input'||tag==='select'||tag==='textarea'||(ev.target&&ev.target.isContentEditable)) return;
+  if(ev.code==='Space'){
+    if(!animMatch) return;
+    ev.preventDefault(); togglePause();
+  } else if(ev.key==='ArrowLeft'){
+    if(!animMatch) return;
+    ev.preventDefault(); seekRelative(-5);
+  } else if(ev.key==='ArrowRight'){
+    if(!animMatch) return;
+    ev.preventDefault(); seekRelative(5);
+  } else if(ev.key==='Escape'){
+    selectedKey=null; window.__selectedKey=null; renderPlayerInfo(null); drawField(animMatch);
+  } else if(ev.key==='r'||ev.key==='R'){
+    if(animMatch) seekTo(0);
+  }
+});
+/* cualquier cambio en los controles reinicia el partido visual si procede */
+const sidePanel=document.querySelector('aside.panel');
+if(sidePanel) sidePanel.addEventListener('change', ()=>restartAnimIfChanged());
+buildPlayersUI();
+drawField(new Match(clone(teamConfig[0]),clone(teamConfig[1]),getOpts(),12345));
+drawTimelineEvents();
+setStatus('Listo. Ajusta jugadores y pulsa "Ejecutar simulaciones".');
+</script>
+</body>
+</html>
