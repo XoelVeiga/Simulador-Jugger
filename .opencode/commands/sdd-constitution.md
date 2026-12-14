@@ -3,7 +3,7 @@ description: SDD · Propone la constitución del proyecto (principios innegociab
 agent: plan
 ---
 
-Vamos a crear (o revisar, si ya existe) docs/constitution.md. Usa la skill sdd.
+Vamos a crear (o revisar, si ya existe) docs/constitution.md. Sigue la sección «Specs (SDD)» de AGENTS.md.
 Antes de proponer nada, lee AGENTS.md, MEMORY.md y el código del proyecto.
 Contexto adicional: $ARGUMENTS
 Proponme 6 principios innegociables, cortos y verificables, que cubran:

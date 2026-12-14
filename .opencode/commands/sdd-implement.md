@@ -3,7 +3,7 @@ description: SDD · Implementa UNA tarea, tests primero (uso - /sdd-implement 00
 agent: build
 ---
 Implementa SOLO la tarea $2 de specs/$1/tasks.md, siguiendo specs/$1/plan.md,
-docs/constitution.md y la skill sdd.
+docs/constitution.md y AGENTS.md.
 1. Escribe primero los tests y comprueba que fallan.
 2. Escribe el código hasta que pasen.
 3. Ejecuta node --test y muéstrame el resultado.

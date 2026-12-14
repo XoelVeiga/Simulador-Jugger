@@ -4,7 +4,7 @@ agent: plan
 ---
 
 A partir de specs/$1/spec.md y specs/$1/plan.md, genera specs/$1/tasks.md
-siguiendo el formato de la skill sdd:
+siguiendo el formato de AGENTS.md:
 
 - Tareas pequeñas (máx. 20-30 min cada una), en orden de dependencia.
 - Cada una con los RF que cubre y una línea "Hecho cuando:" verificable.

@@ -12,9 +12,12 @@ debe poder abrirse con doble clic y funcionar sin servidor.
   como referencia histórica: no los toques salvo que se pida.
 - `simulador_jugger.py` es una alternativa de consola en Python (por equipo, no por
   jugador).
-- `Reglamento 7-0.pdf` es la referencia de reglas.
-- Los arneses de prueba viven fuera del proyecto (Temp de opencode) y se ejecutan con
-  Node + `vm`: son solo para desarrollo, no forman parte de la app.
+- `index.html` solo redirige a la versión activa.
+- `Reglamento 7-0.pdf` es la referencia de reglas (local, no se sube al repo).
+- `tests/engine.test.js` es la suite del motor (Node + `vm`): solo para desarrollo, no
+  forma parte de la app.
+- `docs/constitution.md` (principios), `specs/NNN-nombre/` (una carpeta por
+  característica) y `.opencode/` (agentes y comandos para opencode).
 - Debe funcionar abriendo el HTML con doble clic (`file://`): nada de módulos ES,
   `fetch` a archivos locales ni nada que requiera servidor.
 
@@ -57,6 +60,50 @@ debe poder abrirse con doble clic y funcionar sin servidor.
 - Las **adaptaciones** o retoques sobre algo existente no abren spec nueva salvo que cambien el QUÉ de forma sustancial.
 - Las specs 001-014 son retrospectivas: documentan lo ya hecho en orden cronológico (001 = v1).
 
+### Flujo
+
+Constitución → Spec → Clarificación → Plan → Tareas → Implementación → Validación → Cambio.
+
+- Nunca pases a la siguiente fase sin la aprobación explícita del usuario.
+- La spec manda: si algo no está en la spec, no se implementa. Si falta una decisión, para
+  y pregunta.
+- Un cambio de requisitos se hace primero en la spec, luego en el plan y las tareas, y por
+  último en el código.
+- Cada spec nueva vive en su carpeta con `spec.md`, `plan.md` y `tasks.md`.
+- Al terminar cada fase, actualiza `MEMORY.md`.
+
+### spec.md (el QUÉ y el POR QUÉ: nada de stack, arquitectura ni nombres de archivos)
+
+Título `# Spec NNN — <Nombre>`, `Estado: borrador | aprobada | implementada` y las secciones:
+Contexto y objetivo · Usuarios · Historias de usuario (`HU-1. Como <rol>, quiero <acción>
+para <beneficio>`) · Definiciones (solo si hay términos ambiguos) · Requisitos funcionales ·
+Requisitos no funcionales · Casos límite · Fuera de alcance · Criterios de finalización ·
+Dudas abiertas (`[NECESITA ACLARACIÓN] <duda>`).
+
+Requisitos en EARS y verificables (nada de «rápido» o «bonito» sin criterio medible):
+
+- `RF-x: CUANDO <evento>, EL SISTEMA <respuesta>.`
+- `RF-x: SI <condición no deseada>, ENTONCES EL SISTEMA <respuesta>.`
+- `RF-x: MIENTRAS <estado>, EL SISTEMA <respuesta>.`
+- `RF-x: EL SISTEMA <comportamiento permanente>.`
+
+### plan.md
+
+Archivos y responsabilidades · funciones puras · algoritmo en pseudocódigo · interfaz ·
+decisiones justificadas con su alternativa descartada · estrategia de tests con
+`node --test`. Indica qué RF cubre cada parte.
+
+### tasks.md
+
+`- [ ] **Tn. <Descripción>.** RF-x, RF-y` y debajo `Hecho cuando: <comprobación verificable>`.
+Máximo 20-30 min por tarea, en orden de dependencia; si salen más de 10, propón dividir la
+spec.
+
+### Implementación
+
+Una sola tarea cada vez: tests primero (en rojo), después el código, `node --test` en
+verde, marcar la tarea y parar.
+
 ## Memoria
 
 - Al empezar, lee `MEMORY.md` para conocer el estado del proyecto y las decisiones
@@ -64,14 +111,18 @@ debe poder abrirse con doble clic y funcionar sin servidor.
 - Al terminar una tarea, actualízalo: estado actual, decisiones importantes (con su
   porqué) y errores a evitar.
 - Mantenlo breve (máximo ~50 líneas): resume o elimina lo que ya no aporte.
+- Anota también lo pendiente y una línea en el registro de cambios con fecha.
+- `CLAUDE.md` debe quedarse en **200 líneas como máximo**: solo lo imprescindible y
+  punteros a este archivo, `docs/` y `specs/`.
 - Si algo se convierte en una regla permanente, propón moverlo a `AGENTS.md`.
 - No guardes nunca datos sensibles (claves, tokens, datos personales).
 
 ## Comandos
 
-- Validar sintaxis de los bloques `<script>` del HTML:
-  `node -e "…new Function(bloque)…"` (ver `MEMORY.md`).
-- Arneses headless: `node <script>.js` con `vm.runInContext` cargando el primer bloque.
+- Suite del motor: `node --test` desde la raíz.
+- Validar sintaxis de los bloques `<script>` del HTML: `new Function(bloque)` en Node.
+- Arneses headless: cargar el primer bloque con `vm` y exponer lo necesario con
+  `vm.runInContext('globalThis.Match=Match;', ctx)`.
 - No hay npm ni build.
 
 ## Límites
@@ -84,7 +135,8 @@ debe poder abrirse con doble clic y funcionar sin servidor.
 ## Verificación
 
 - Tras cada cambio: validar los 3 bloques `<script>` con `new Function`.
-- Probar el motor con un arnés de Node (`vm`): partido por defecto, equidad con equipos
-  idénticos, duelos y comportamientos concretos.
+- Probar el motor con `node --test` o un arnés de Node (`vm`): partido por defecto, equidad
+  con equipos idénticos, duelos, matriz de armas y estilos, corredor, pineo y remada.
+  Ningún partido debe quedarse sin terminar.
 - Si el cambio afecta a la interfaz, abrir el HTML en el navegador (`file://`) y probar
   visualmente: configuración, animación, timeline y leyenda.

@@ -2,7 +2,7 @@
 description: SDD · Revisa la spec como un QA (solo detecta, no resuelve)
 agent: plan
 ---
-Revisa specs/$1/spec.md como si fueras un QA muy profesional. Usa la skill sdd.
+Revisa specs/$1/spec.md como si fueras un QA muy profesional. Sigue la sección «Specs (SDD)» de AGENTS.md.
 Lista:
 1. Ambigüedades restantes (requisitos que no se pueden verificar).
 2. Contradicciones entre requisitos.

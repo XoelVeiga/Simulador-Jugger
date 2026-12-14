@@ -3,7 +3,7 @@
 ## Estado
 - v3 activa y funcional: `jugger_simulador_v3.html` (motor + interfaz + Canvas en un archivo).
   v1/v2 conservadas como referencia. Python de consola como alternativa.
-- Specs 001-036 implementadas. Suite `tests/` ejecutable con `node --test` (11 tests en verde).
+- Specs 001-036 implementadas. Suite `tests/` ejecutable con `node --test` (14 tests en verde).
 - Combate/kiting: cadena vulnerable al cuerpo a cuerpo; golpe al borde del alcance con
   probabilidad reducida. Kette gana ~76 % de 1v1 contra rival normal y ~64 % contra antiquete.
 - Armas: matriz 29-71 %; duales marginales de forma individual. Estilos ~39-61 %.
@@ -57,10 +57,9 @@
 - El pineo temprano desperdicia el tiempo de pin.
 - No procesar jugadores en estado `bench` (reservas) como activos.
 
-## Verificación
-- Sintaxis de los 3 bloques `<script>`: `new Function(bloque)` en Node.
-- Suite del motor: `node --test` desde la raíz del proyecto.
-- Arnés headless: cargar el primer bloque con `vm`, luego
-  `vm.runInContext('globalThis.Match=Match;', ctx)`.
-- Partido por defecto, equidad, kette, matriz de armas/estilos, corredor, pineo y remada.
-  Ningún partido debe quedarse sin terminar.
+## Pendiente
+- `.opencode/commands/feature.md` menciona `@1Especification.md`, que no existe.
+
+## Registro de cambios
+- 2026-12-14: organización como JuggerForge: `CLAUDE.md` nuevo, flujo SDD dentro de
+  `AGENTS.md` y fuera `.agents/` (las skills generales son las globales del usuario).
