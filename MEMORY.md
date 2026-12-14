@@ -3,11 +3,11 @@
 ## Estado
 - v3 activa y funcional: `jugger_simulador_v3.html` (motor + interfaz + Canvas en un archivo).
   v1/v2 conservadas como referencia. Python de consola como alternativa.
-- Specs 001-037 implementadas. Suite `tests/` ejecutable con `node --test` (25 tests en verde).
+- Specs 001-037 implementadas. Suite `tests/` ejecutable con `node --test` (27 tests en verde).
 - Combate/kiting: cadena vulnerable al cuerpo a cuerpo; golpe al borde del alcance con
-  probabilidad reducida. Kette gana ~76 % de 1v1 contra rival normal y ~64 % contra antiquete.
-- Armas: matriz 29-71 %; duales marginales de forma individual. Estilos ~39-61 %.
-  Equidad con equipos idénticos ~52/48.
+  probabilidad reducida. Kette 1v1: 73,6 % normal y 62 % contra antiquete (referencia 76/64).
+- Armas (una posición cambiada): kette 96 %, Q-tip/mandoble/stab 47-49 %, duales/escudo ~30 %.
+  Estilos 32-62 % (apoyo el mejor, presión el peor). Equidad ~50/50. Método en README.
 - Roles armados: zonear, antiquete, escolta_kette, escolta_antikette, líbero.
   Corredor: solo `correr` y `apoyar`. Kette: solo `zonear` o `matar` (matar = rival de
   su línea, luego prioridad de pineo, pero para derribar). Zonear cubre 3 rivales en
@@ -38,7 +38,7 @@
 ## Decisiones
 - Repliegue (037, del usuario): inferioridad de equipo o local, kiteando hasta la base.
   Cuentan solo armados. Se queda 0,1 m fuera del golpe (arma + 0,55 + 0,1) y reacciona al
-  momento; en duelo 80 % de velocidad. Medido contra no replegarse: 53 % / 67 % / 47 % según
+  momento; en duelo 80 % de velocidad. Medido contra no replegarse: 53 % / 73 % / 53 % según
   armas (antes 41 / 59 / 19). El usuario espera +10-15: solo se cumple sin kette.
 - Los dos ajustes solo funcionan juntos (por separado ~43 %).
 - Un solo HTML estático, sin frameworks ni build, para abrirse con doble clic (`file://`).
@@ -70,12 +70,11 @@
 - `makeRng` con semillas consecutivas da casi el mismo primer número (velocidad del corredor
   del Eq1): medir equidad con semillas separadas (45-54 % así). No cambiarlo sin decidirlo:
   altera los partidos de las semillas guardadas.
-- `combatMove` suma avance y órbita y puede superar ~30 % la velocidad máxima.
-- El remador fuera del campo va al jugg sin volver a entrar.
 - Atraer a propósito la atención del rival (idea del usuario) no está modelado.
 - `.opencode/commands/feature.md` menciona `@1Especification.md`, que no existe.
 
 ## Registro de cambios
+- 2026-12-14: nadie supera su velocidad máxima en combate; el remador de fuera vuelve a entrar.
 - 2026-12-14: corregidos los temblores de órbita en combate y patrulla del corredor.
 - 2026-12-14: repliegue contado desde el golpe rival y con reacción inmediata.
 - 2026-12-14: repliegue en inferioridad (spec 037).

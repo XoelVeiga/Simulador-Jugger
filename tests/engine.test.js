@@ -327,8 +327,7 @@ test('en inferioridad, quien está fuera del campo vuelve sin saltos ni penaliza
     worst=Math.max(worst, Math.hypot(p.x-x,p.y-y));
   }
   assert.equal(p.state,'active','no le penalizan por quedarse fuera');
-  // margen: combatMove suma avance y órbita; un teletransporte al campo sería de más de 1 m
-  assert.ok(worst<0.45,'sin teletransporte: '+worst.toFixed(2)+' m en un paso');
+  assert.ok(worst<=p.speed*0.05+0.001,'sin teletransporte: '+worst.toFixed(2)+' m en un paso');
 });
 
 test('replegarse junto a la banda no empuja de golpe hacia dentro', () => {
@@ -391,5 +390,33 @@ test('el corredor que llega a su destino patrulla sin ir y volver', () => {
     if(a>0.02) v=n;
   }
   assert.ok(vaivenes<=2,'vaivenes: '+vaivenes);
+});
+
+/* ---- límite de velocidad y remador fuera del campo ---- */
+test('ningún movimiento supera la velocidad máxima del jugador', () => {
+  let peor=0;
+  for(let seed=1; seed<=5; seed++){
+    const m=new ctx.Match(cfg(),cfg(),opts(120),seed*977);
+    for(const name of ['combatMove','moveTowards','fallbackMove']){
+      const f=m[name].bind(m);
+      m[name]=(...a)=>{ const p=a[0], x=p.x, y=p.y, dt=a[a.length-1]; f(...a);
+        peor=Math.max(peor, Math.hypot(p.x-x,p.y-y)/(p.speed*dt)); };
+    }
+    let g=0; while(!m.finished && g++<3000) m.step(0.05);
+  }
+  assert.ok(peor<=1.001,'llegó a '+peor.toFixed(2)+' veces su máximo');
+});
+
+test('quien está fuera del campo no hace de remador: vuelve a entrar', () => {
+  const m=new ctx.Match(cfg(),cfg(),opts(60),9);
+  m.pause=0;
+  m.players.find(p=>p.team===0&&p.runner).state='down';
+  const fuera=m.players.find(p=>p.team===0&&p.loadout==='mandoble');
+  fuera.x=20; fuera.y=-0.8; m.jugg.x=20; m.jugg.y=1;   // es el más cercano al jugg
+  m.updateRowers();
+  assert.notEqual(m.rowers[0],fuera,'el remo se lo queda otro');
+  for(let i=0;i<10;i++) m.step(0.05);
+  assert.equal(fuera.state,'active');
+  assert.ok(fuera.y>-0.01,'ha vuelto dentro: y='+fuera.y.toFixed(2));
 });
 

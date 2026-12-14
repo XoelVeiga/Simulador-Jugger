@@ -584,6 +584,17 @@ const BASE = [ {x:2,y:10}, {x:FIELD_L-2,y:10} ];   // base propia de cada equipo
 const CENTER = {x:FIELD_L/2, y:FIELD_W/2};
 const LANE_Y = [2.5, 7.5, 12.5, 17.5];             // 4 carriles
 
+/* Suma el movimiento principal y el secundario sin pasar de la velocidad máxima:
+   manda el principal (acercarse o alejarse) y el secundario usa lo que sobre. */
+function limitSpeed(ax,ay,bx,by,max){
+  const a=Math.hypot(ax,ay);
+  if(a>=max) return [ax*max/a, ay*max/a];
+  if(Math.hypot(ax+bx,ay+by)<=max) return [ax+bx, ay+by];
+  // mayor fracción k del secundario tal que |a + k·b| = max
+  const bb=bx*bx+by*by, ab=ax*bx+ay*by;
+  const k=(-ab+Math.sqrt(ab*ab+bb*(max*max-a*a)))/bb;
+  return [ax+bx*k, ay+by*k];
+}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function angleDiff(a,b){ let d=a-b; while(d>Math.PI)d-=Math.PI*2; while(d<-Math.PI)d+=Math.PI*2; return d; }
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
@@ -1079,6 +1090,8 @@ class Match {
     return {x: behind, y: this.jugg.y, engage:false, row:true};
   }
 
+  isOutside(p){ return p.x<-0.01 || p.x>FIELD_L+0.01 || p.y<-0.01 || p.y>FIELD_W+0.01; }
+
   /* Asigna un remador por equipo cuando el corredor no puede ir a por el jugg */
   updateRowers(){
     this.rowers = [null, null];
@@ -1088,7 +1101,7 @@ class Match {
       if(runner && dist(runner, this.jugg) < 7) continue; // el corredor va él mismo
       let best=null, bs=1e9;
       for(const q of this.players){
-        if(q.team!==team || q.state!=='active' || q.runner) continue;
+        if(q.team!==team || q.state!=='active' || q.runner || this.isOutside(q)) continue;
         let s = dist(q, this.jugg);
         if(q.role==='antiquete') s += 4;   // prefiere frenar al kette
         if(this.isEscort(q))     s += 2;
@@ -1885,8 +1898,7 @@ class Match {
     if(d > ideal+1.5) tangential *= 0.30;   // si está lejos, prioriza acercarse
     if(d < ideal-0.8) tangential *= 0.55;   // si está encima, prioriza escapar
 
-    let vx = ux*radial - uy*tangential;
-    let vy = uy*radial + ux*tangential;
+    let [vx,vy] = limitSpeed(ux*radial, uy*radial, -uy*tangential, ux*tangential, p.speed);
 
     let nx=clamp(p.x+vx*dt, -OUT_LIMIT, FIELD_L+OUT_LIMIT);
     let ny=clamp(p.y+vy*dt, -OUT_LIMIT, FIELD_W+OUT_LIMIT);
@@ -1896,8 +1908,7 @@ class Match {
       p.strafeDir *= -1;
       const cx=FIELD_L/2-p.x, cy=FIELD_W/2-p.y;
       const cl=Math.hypot(cx,cy)||1;
-      vx = ux*radial + (cx/cl)*p.speed*0.45;
-      vy = uy*radial + (cy/cl)*p.speed*0.45;
+      [vx,vy] = limitSpeed(ux*radial, uy*radial, (cx/cl)*p.speed*0.45, (cy/cl)*p.speed*0.45, p.speed);
       nx=clamp(p.x+vx*dt, -OUT_LIMIT, FIELD_L+OUT_LIMIT);
       ny=clamp(p.y+vy*dt, -OUT_LIMIT, FIELD_W+OUT_LIMIT);
     }

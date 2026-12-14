@@ -101,7 +101,7 @@ activo, Jugg de Oro, reservas, eventos de la timeline, intervalos de confianza
 - **Jugg**: solo el corredor puede cogerlo, llevarlo y lanzarlo. El resto lo mueve golpeándolo (*remar*).
 - **Lanzamiento**: el corredor lanza el jugg para escapar de una pinza, dando prioridad a un compañero vivo que pueda pinear, luego a un compañero vivo, luego a uno que vaya a levantarse y, si no, al campo rival lo más lejos posible.
 - **2 contra 1**: la pareja suele ganar y el solitario cae.
-- **En duelo** (rival armado a distancia de golpe) un jugador armado se mueve al 80 % de su velocidad. Kette 1v1: 75,7 % normal y 63,9 % contra antiquete.
+- **En duelo** (rival armado a distancia de golpe) un jugador armado se mueve al 80 % de su velocidad. Kette 1v1: 73,6 % normal y 62,0 % contra antiquete.
 - **Repliegue en inferioridad**: si su equipo tiene menos armados en pie, o hay más rivales que compañeros a 7 m, el jugador cede terreno hacia su base solo cuando entran en su distancia de seguridad (0,1 m fuera de lo que llega su golpe: alcance del arma + 0,65 m) y reaccionando al momento, golpeando si le alcanzan. En la base planta cara. Si nadie le amenaza, puede pinear o remar lo que tenga a 7 m. Amenazado, suelta el pineo; el perseguidor del jugg no se repliega.
 
 ### Kiting (distancia óptima)
@@ -110,7 +110,7 @@ Cada arma busca su distancia de combate:
 
 - Las **armas largas** (kette, mandoble, Q-tip, stab) retroceden y orbitan para atacar desde fuera del alcance rival.
 - Las **armas cortas** (escudo, duales) deben entrar y pelear cuerpo a cuerpo.
-- Atacar desde fuera del alcance del rival reduce su bloqueo, pero la cadena también sufre al cuerpo a cuerpo: el **kette gana ~76 % de los duelos 1v1 contra un rival normal y ~64 % si ese rival juega de antiquete** (especialista anti-kette).
+- Atacar desde fuera del alcance del rival reduce su bloqueo, pero la cadena también sufre al cuerpo a cuerpo: el **kette gana ~74 % de los duelos 1v1 contra un rival normal y ~62 % si ese rival juega de antiquete** (especialista anti-kette).
 - El kette es el mejor manteniendo la distancia, pero **no puede pinear** y su remada es muy corta: domina el duelo, no el partido por sí solo.
 
 ### Roles específicos
@@ -197,9 +197,9 @@ En picos de equipos top: **corredores 22-27 km/h** y **jugadores armados 16-21 k
 
 - **Equipos idénticos: ~50/50** (50,4 % global en ~1100 partidos; las tandas oscilan 45-52 %, sin sesgo sistemático).
 - Todas las simulaciones terminan (sin bloqueos).
-- **Duelos 1v1**: el kette gana de media **~76 %** contra un oponente normal y **~64 %** si el oponente juega de antiquete (especialista anti-kette). Sigue siendo el mejor duelista, pero ya no es invencible.
-- **Matriz de armas** (5v5, emparejada por lados): todas entre el 29 % y el 71 %, sin ningún arma dominante.
-- **Estilos**: entre ~39 % y ~61 %, sin estilo que gane siempre.
+- **Duelos 1v1** (400 por rival): el kette gana de media **73,6 %** contra un oponente normal y **62,0 %** si el oponente juega de antiquete. Sigue siendo el mejor duelista, pero no es invencible.
+- **Armas** (5v5: corredor, mandoble, Q-tip y escudo fijos; solo cambia la cuarta posición; 400 partidos por cruce, por los dos lados): kette **96 %**, Q-tip 49 %, mandoble 47 %, stab 47 %, duales 31 %, escudo 29 %. Un equipo con kette gana casi siempre a otro que no lo lleva.
+- **Estilos** (los cinco jugadores con el mismo, 400 partidos por cruce): apoyo 62 %, defensivo 58 %, equilibrado 54 %, agresivo 43 %, presión 32 %; el cruce más desigual es 76-24.
 - **2 contra 1**: la superioridad numérica ayuda, pero no lo garantiza: un kette que mantiene la distancia puede imponerse a una pareja de armas cortas.
 - **Remada**: con el corredor caído, el jugg avanza 3–31 m hacia la base rival del equipo que rema (o se marca punto y vuelve al centro).
 - **Corredor táctico**: sin apoyo retrocede (20 → 15,2–15,8 m); con apoyo avanza (20 → 21,6–21,9 m).
@@ -210,7 +210,7 @@ En picos de equipos top: **corredores 22-27 km/h** y **jugadores armados 16-21 k
 - **Faltas de arma**: aparecen de forma ocasional sin romper el equilibrio; el 15 % son graves y activan la reserva si el equipo tiene una.
 - **Jugg de Oro**: con empate al final del tiempo y desempate activo, el primer punto decide y el partido termina en ese instante.
 - **Reservas**: la reserva solo entra cuando un titular debe empezar abajo por falta grave, ocupa su carril y vuelve al banquillo al punto siguiente.
-- **Repliegue** (0,1 m fuera del golpe rival): el equipo que se repliega contra otro idéntico que no lo hace gana el 53,1 % (kette, mandoble, Q-tip, escudo), el 66,8 % (sin kette) y el 46,7 % (armas cortas con kette); 800 partidos por caso, ±3,5. Con los dos replegándose, equipos idénticos 53,0 %.
+- **Repliegue** (0,1 m fuera del golpe rival): el equipo que se repliega contra otro idéntico que no lo hace gana el 52,8 % (kette, mandoble, Q-tip, escudo), el 73,5 % (sin kette) y el 52,7 % (armas cortas con kette); 800 partidos por caso, ±3,5. Equipos idénticos: 50,5 %.
 - **Reproducibilidad**: `node --test` valida determinismo, equidad, kette, terminación, corredor, Jugg de Oro, reservas y eventos.
 
 ### Hallazgos iniciales
