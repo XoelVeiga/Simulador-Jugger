@@ -501,6 +501,7 @@ const HIT_EXTRA = 0.55;      // m que llega un golpe más allá del alcance del 
 const FALLBACK_MARGIN = 0.1; // m que se quiere quedar fuera del golpe rival
 const FALLBACK_BASE = 3;     // m desde el fondo propio donde ya no se cede más
 const DUEL_SPEED = 0.8;       // fracción de la velocidad mientras se está en duelo
+const ORBIT_DEADZONE = 0.35; // rad: ángulo frontal en el que no se rodea (evita temblores)
 const PIN_WINDOW = 3;    // piedras restantes a partir de las que se busca pinear (aprovechar el tiempo antes)
 
 const LOADOUTS = {
@@ -726,7 +727,7 @@ class Match {
       p.state='active'; p.penalty=0; p.pinned=false; p.pinnedBy=null; p.needsRise=false;
       p.cooldown=0; p.rowCd=0; p.throwCd=0; p.swinging=0; p.rowExposed=0; p.carrying=false;
       p.pinTime=0; p.pinCd=0; p.pinHeld=0; p.pinLocked=false; p.pinCounted=false; p.doubleCounted=false;
-      p.outT=0; p.outFetch=false; p.fighting=null; p.fightCd=0; p.stunT=0; p.freeHitT=0; p.postRiseT=0;
+      p.outT=0; p.outFetch=false; p.patrol=false; p.fighting=null; p.fightCd=0; p.stunT=0; p.freeHitT=0; p.postRiseT=0;
       p.facing = p.team===0 ? 0 : Math.PI;
       // falta grave: empieza el punto abajo
       if(p.sitOutNext){ p.sitOutNext=false; p.state='down'; p.penalty=5; }
@@ -1771,7 +1772,10 @@ class Match {
         }
         const o=this.objective(p);
         // Nunca quedarse plantado: si ya llegó a un punto estable, patrulla.
-        if(!p.carrying && dist(p,o)<0.6){
+        // Empieza al llegar y solo acaba si el destino se aleja: con un único umbral iba y venía.
+        const atJugg = this.jugg.state!=='carried' && dist(o,this.jugg)<0.1;
+        p.patrol = !p.carrying && !atJugg && (dist(p,o)<0.6 || (p.patrol && dist(p,o)<3));
+        if(p.patrol){
           o.x = clamp(o.x + Math.cos(this.t*1.1 + p.idx*1.7)*2.0, 1, FIELD_L-1);
           o.y = clamp(o.y + Math.sin(this.t*1.1 + p.idx*1.7)*2.0, 1, FIELD_W-1);
         }
@@ -1872,7 +1876,11 @@ class Match {
     const fd=angleDiff(rel, t.facing);
     const flank=(1-Math.cos(fd))/2;
     let tangMul=0.60;
-    if(flank<0.55 && d < p.range+1.2){ tangMul=0.95; p.strafeDir = fd>=0 ? 1 : -1; }
+    if(flank<0.55 && d < p.range+1.2){
+      // De frente no rodea: elegir lado con un ángulo casi nulo le hacía temblar.
+      if(Math.abs(fd)>ORBIT_DEADZONE){ tangMul=0.95; p.strafeDir = fd>0 ? 1 : -1; }
+      else tangMul=0;
+    }
     let tangential = p.speed*tangMul*p.strafeDir;
     if(d > ideal+1.5) tangential *= 0.30;   // si está lejos, prioriza acercarse
     if(d < ideal-0.8) tangential *= 0.55;   // si está encima, prioriza escapar

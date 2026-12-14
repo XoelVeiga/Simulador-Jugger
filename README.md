@@ -210,7 +210,7 @@ En picos de equipos top: **corredores 22-27 km/h** y **jugadores armados 16-21 k
 - **Faltas de arma**: aparecen de forma ocasional sin romper el equilibrio; el 15 % son graves y activan la reserva si el equipo tiene una.
 - **Jugg de Oro**: con empate al final del tiempo y desempate activo, el primer punto decide y el partido termina en ese instante.
 - **Reservas**: la reserva solo entra cuando un titular debe empezar abajo por falta grave, ocupa su carril y vuelve al banquillo al punto siguiente.
-- **Repliegue** (0,1 m fuera del golpe rival): el equipo que se repliega contra otro idéntico que no lo hace gana el 56,4 % (kette, mandoble, Q-tip, escudo), el 67,1 % (sin kette) y el 50,3 % (armas cortas con kette); 800 partidos por caso, ±3,5. Con los dos replegándose, equipos idénticos 50,3 %.
+- **Repliegue** (0,1 m fuera del golpe rival): el equipo que se repliega contra otro idéntico que no lo hace gana el 53,1 % (kette, mandoble, Q-tip, escudo), el 66,8 % (sin kette) y el 46,7 % (armas cortas con kette); 800 partidos por caso, ±3,5. Con los dos replegándose, equipos idénticos 53,0 %.
 - **Reproducibilidad**: `node --test` valida determinismo, equidad, kette, terminación, corredor, Jugg de Oro, reservas y eventos.
 
 ### Hallazgos iniciales

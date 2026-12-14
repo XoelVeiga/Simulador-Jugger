@@ -361,3 +361,35 @@ test('en duelo un armado se mueve más despacio', () => {
   const paso=Math.hypot(p.x-x,p.y-y);
   assert.ok(paso>0 && paso<=p.speed*p.kite*0.05*0.8+1e-9,'paso de '+paso.toFixed(3)+' m');
 });
+
+/* ---- sin temblores ---- */
+test('de frente al rival, la órbita no cambia de sentido en cada fotograma', () => {
+  const {m,p,foe}=fallbackScene();
+  p.x=20; p.y=10; foe.x=21; foe.y=10;
+  const sentidos=[];
+  for(let i=0;i<10;i++){
+    foe.facing=Math.atan2(p.y-foe.y,p.x-foe.x)+(i%2?0.05:-0.05);   // el ángulo ronda el cero
+    m.combatMove(p,{target:foe,ideal:1},0.05);
+    sentidos.push(p.strafeDir);
+  }
+  assert.equal(new Set(sentidos).size,1,'sentidos: '+sentidos.join(','));
+});
+
+test('el corredor que llega a su destino patrulla sin ir y volver', () => {
+  const m=new ctx.Match(cfg(),cfg(),opts(60),3);
+  m.pause=0;
+  const r=m.players.find(q=>q.team===0&&q.runner);
+  m.players.filter(q=>q!==r).forEach((q,i)=>{ q.x=38; q.y=1+i; q.state='down'; q.penalty=99; });
+  m.jugg.state='carried'; m.jugg.carrier=null;
+  m.objective=()=>({x:20,y:10,engage:false});
+  r.x=19; r.y=10;
+  let vaivenes=0, v=null;
+  for(let i=0;i<100;i++){
+    const x=r.x, y=r.y; m.step(0.05);
+    const n={x:r.x-x,y:r.y-y}, a=Math.hypot(n.x,n.y);
+    if(v && a>0.02 && (n.x*v.x+n.y*v.y)/(a*Math.hypot(v.x,v.y))<-0.5) vaivenes++;
+    if(a>0.02) v=n;
+  }
+  assert.ok(vaivenes<=2,'vaivenes: '+vaivenes);
+});
+
