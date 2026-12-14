@@ -496,6 +496,11 @@ const PIEDRA = 1.5;      // segundos por piedra
 const PIN_MAX = 3.0;     // s máx. que un pinador mantiene el pineo antes de soltar
 const PIN_CD = 2.5;      // s de descanso antes de volver a pinear
 const PIN_TOTAL_MAX = 6.0; // s máx. que un jugador puede estar pineado (evita bloqueo)
+const FALLBACK_RADIUS = 7;  // m: radio para verse superado y para tener en cuenta a un rival
+const HIT_EXTRA = 0.55;      // m que llega un golpe más allá del alcance del arma
+const FALLBACK_MARGIN = 0.1; // m que se quiere quedar fuera del golpe rival
+const FALLBACK_BASE = 3;     // m desde el fondo propio donde ya no se cede más
+const DUEL_SPEED = 0.8;       // fracción de la velocidad mientras se está en duelo
 const PIN_WINDOW = 3;    // piedras restantes a partir de las que se busca pinear (aprovechar el tiempo antes)
 
 const LOADOUTS = {
@@ -1114,6 +1119,63 @@ class Match {
     this.chasers[team] = best;
   }
 
+  /* En duelo: un rival armado en pie a distancia de golpe de alguno de los dos. */
+  inDuel(p){
+    return !p.runner && this.players.some(e=>e.team!==p.team && !e.runner && e.state==='active' &&
+      e.outT<=0 && dist(p,e)<=Math.max(p.range,e.range)+0.55);
+  }
+
+  /* --- repliegue en inferioridad (spec 037) ---
+     Devuelve el objetivo de repliegue, o null si el jugador sigue con lo suyo. */
+  fallbackObjective(p){
+    if(p.runner || p.postRiseT>0) return null;
+    // Fuera del campo manda volver a entrar.
+    if(p.x<-0.01 || p.x>FIELD_L+0.01 || p.y<-0.01 || p.y>FIELD_W+0.01) return null;
+    const c=this.jugg.carrier;
+    if(c && c.runner && c.team!==p.team && this.chasers && this.chasers[p.team]===p) return null;
+    if(Math.abs(p.x - (p.team===0 ? 0 : FIELD_L)) <= FALLBACK_BASE) return null; // en la base se planta cara
+
+    const armed=this.players.filter(q=>!q.runner && q.state==='active' && q.outT<=0);
+    const near=armed.filter(q=>dist(p,q)<=FALLBACK_RADIUS);
+    const rivals=near.filter(q=>q.team!==p.team);
+    if(!rivals.length) return null;
+    const mine=armed.filter(q=>q.team===p.team).length;
+    const outnumbered = mine < armed.length-mine || rivals.length > near.length-rivals.length;
+    if(!outnumbered) return null;
+
+    const threats=rivals.map(e=>({e, d:dist(p,e), safe:e.range+HIT_EXTRA+FALLBACK_MARGIN}));
+    // Si nadie amenaza, puede aprovechar para pinear o remar donde no haya otro rival.
+    if(!threats.some(t=>t.d < t.safe+1)){
+      const free=o=>dist(p,o)<=FALLBACK_RADIUS && !armed.some(q=>q.team!==p.team && dist(q,o)<3);
+      const down=p.canPin && this.pinOpportunity(p);
+      if(down && free(down)) return null;
+      if(this.rowers && this.rowers[p.team]===p && this.jugg.state==='free' && free(this.jugg)) return null;
+    }
+    return {x:this.ownBase(p.team).x, y:p.y, engage:false, fallback:true, threats};
+  }
+
+  /* Retrocede solo lo necesario: quieto si nadie entra en la distancia de seguridad. */
+  fallbackMove(p,o,dt){
+    let urgency=0, ax=0, ay=0;
+    for(const t of o.threats){
+      const d=Math.max(0.1, dist(p,t.e));
+      urgency=Math.max(urgency, t.safe-d);
+      const w=Math.max(0, t.safe+1-d);
+      ax+=(p.x-t.e.x)/d*w; ay+=(p.y-t.e.y)/d*w;
+    }
+    if(urgency<=0) return;
+    const al=Math.hypot(ax,ay)||1;
+    const base=this.ownBase(p.team);
+    const bx=base.x-p.x, by=base.y-p.y, bl=Math.hypot(bx,by)||1;
+    const vx=ax/al + bx/bl*0.8, vy=ay/al + by/bl*0.8;
+    const vl=Math.hypot(vx,vy)||1;
+    // Reacción casi inmediata: si acelera poco a poco, el rival le alcanza.
+    const sp=Math.min(urgency*30, p.speed*p.kite)*dt;
+    // Siempre dentro del campo: salirse costaría 5 piedras.
+    p.x=clamp(p.x+vx/vl*sp, Math.min(0.5,p.x), Math.max(FIELD_L-0.5,p.x));
+    p.y=clamp(p.y+vy/vl*sp, Math.min(0.5,p.y), Math.max(FIELD_W-0.5,p.y));
+  }
+
   /* objetivo de movimiento */
   objective(p){
     // Si está fuera del campo, solo puede volver dentro (mientras corre el margen).
@@ -1149,6 +1211,10 @@ class Match {
        this.chasers && this.chasers[p.team]===p){
       return this.combatObjective(p, chaseC);
     }
+
+    // En inferioridad se gana tiempo antes que buscar el duelo o el pineo.
+    const fallback=this.fallbackObjective(p);
+    if(fallback) return fallback;
 
     // Pineo táctico: acercarse a un caído solo cuando está a punto de levantarse.
     if(p.canPin){
@@ -1389,7 +1455,7 @@ class Match {
   swingAt(attacker, target){
     if(attacker.cooldown>0 || attacker.state!=='active' || attacker.outT>0) return;
     const d = dist(attacker,target);
-    if(d > attacker.range + 0.55) return;
+    if(d > attacker.range + HIT_EXTRA) return;
     const L = LOADOUTS[attacker.loadout];
     attacker.cooldown = attacker.swing;
     attacker.swinging = 0.20;
@@ -1714,7 +1780,18 @@ class Match {
       }
 
       const t=this.chooseTarget(p);
+      const mdt = this.inDuel(p) ? dt*DUEL_SPEED : dt; // en duelo se desplaza más despacio
       const isRower = this.rowers && this.rowers[p.team]===p;
+
+      // Repliegue: golpea a lo que le entre y cede terreno (antes que remar o pinear).
+      const fallback=this.fallbackObjective(p);
+      if(fallback){
+        const inReach=e=>e && e.state==='active' && dist(p,e)<=p.range+0.55;
+        const victim = inReach(t) ? t : (fallback.threats.find(th=>inReach(th.e))||{}).e;
+        if(victim) this.swingAt(p,victim);
+        this.fallbackMove(p,fallback,mdt);
+        continue;
+      }
 
       // Pineo disponible: manda sobre remar (el remador se planta a pinear).
       let pinning=false;
@@ -1733,7 +1810,7 @@ class Match {
           this.swingAt(p,t);
         }
         const o=this.rowObjective(p);
-        this.moveTowards(p,o,0.25,dt);
+        this.moveTowards(p,o,0.25,mdt);
         continue;
       }
 
@@ -1745,8 +1822,8 @@ class Match {
 
       if(!pinning){
         const o=this.objective(p);
-        if(o.engage && o.target) this.combatMove(p,o,dt);
-        else this.moveTowards(p,o,0.3,dt);
+        if(o.engage && o.target) this.combatMove(p,o,mdt);
+        else this.moveTowards(p,o,0.3,mdt);
       }
     }
 
@@ -2985,6 +3062,7 @@ function describeObjective(p,o){
   if(p.state==='down') return p.pinned ? 'Pineado por '+playerName(p.pinnedBy) : 'Caído: espera para levantarse ('+p.penalty+' piedras)';
   if(p.carrying) return 'Lleva el jugg hacia la base rival';
   if(o.pin) return 'Va a pinear a un rival';
+  if(o.fallback) return 'Repliegue por inferioridad';
   if(o.escort) return 'Escolta a '+playerName(animMatch.escortAlly(p));
   if(o.fightRunner) return 'Busca la pelea con el corredor rival';
   if(o.fetch) return 'Va a por el jugg fuera del campo';

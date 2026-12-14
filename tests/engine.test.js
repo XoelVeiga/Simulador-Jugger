@@ -242,3 +242,122 @@ test('el remador sin corredor propio empuja el jugg hacia un pineo', () => {
   assert.ok(!o2.rowToPin,'sin pineo no marca la intención');
   assert.ok(o2.x > 20,'sin pineo asegura el jugg hacia su propia base');
 });
+
+/* ---- repliegue en inferioridad (spec 037) ---- */
+// Corredor y tres armados por equipo. p y foe están cara a cara; el resto, lejos.
+function fallbackScene(){
+  const team=()=>[
+    { loadout:'corredor', style:'balanced', lane:0, role:'correr' },
+    { loadout:'escudo',   style:'balanced', lane:1, role:'libero' },
+    { loadout:'mandoble', style:'balanced', lane:2, role:'libero' },
+    { loadout:'qtrip',    style:'balanced', lane:3, role:'libero' }
+  ];
+  const m=new ctx.Match(team(),team(),opts(60),3);
+  m.pause=0;
+  const [runner,p,mate,mate2,foeRunner,foe,foe2,foe3]=m.players;
+  runner.x=5; runner.y=18; foeRunner.x=35; foeRunner.y=2;
+  mate.x=5; mate.y=1; mate2.x=5; mate2.y=4; foe2.x=35; foe2.y=16; foe3.x=35; foe3.y=19;
+  p.x=20; p.y=10; foe.x=21.5; foe.y=10;
+  m.jugg.x=38; m.jugg.y=1;
+  return {m,p,mate,mate2,foe,foe2,foe3,foeRunner};
+}
+const knock=q=>{ q.state='down'; q.penalty=5; };
+
+test('en inferioridad de equipo se repliega, golpea y vuelve a la normalidad', () => {
+  const {m,p,mate,foe}=fallbackScene();
+  assert.ok(!m.objective(p).fallback,'en igualdad no se repliega');
+  knock(mate);
+  assert.ok(m.objective(p).fallback,'con un compañero caído se repliega');
+  let swings=0; m.swingAt=a=>{ if(a===p) swings++; };
+  foe.x=20.9;
+  m.step(0.05);
+  assert.ok(p.x<20,'retrocede hacia su base');
+  assert.ok(swings>0,'golpea si el rival entra en su alcance');
+  m.revive(mate);
+  assert.ok(!m.objective(p).fallback,'igualados de nuevo, deja de replegarse');
+});
+
+test('en inferioridad local se repliega aunque los equipos estén igualados', () => {
+  const {m,p,foe2}=fallbackScene();
+  foe2.x=21.5; foe2.y=11;
+  assert.ok(m.objective(p).fallback);
+});
+
+test('el repliegue no retrocede de más y en la base planta cara', () => {
+  const {m,p,mate,foe}=fallbackScene();
+  knock(mate);
+  foe.x=25;                                // cerca (5 m) pero sin amenazar
+  m.fallbackMove(p,m.objective(p),0.1);
+  assert.equal(p.x,20,'espera sin moverse');
+  p.x=2.5; foe.x=3.8;
+  assert.ok(!m.objective(p).fallback,'en la base disputa el duelo');
+});
+
+test('en inferioridad pinea si es seguro y suelta el pineo si le amenazan', () => {
+  const {m,p,mate,mate2,foe,foe2,foe3}=fallbackScene();
+  knock(mate); knock(mate2);               // 1 contra 2 armados
+  foe3.x=20; foe3.y=10.8; knock(foe3); foe3.penalty=2;  // caído a mi alcance
+  foe.x=26;                                // rival en pie a 6 m: no amenaza
+  assert.ok(m.objective(p).pin,'sin amenaza aprovecha para pinear');
+  foe.x=20.9;                              // rival encima
+  assert.ok(m.objective(p).fallback,'amenazado, prioriza su vida');
+  m.step(0.05);
+  assert.ok(p.x<20,'se mueve aunque pudiera pinear');
+});
+
+test('en inferioridad el perseguidor no suelta al portador del jugg', () => {
+  const {m,p,mate,foeRunner}=fallbackScene();
+  knock(mate);
+  m.jugg.state='carried'; m.jugg.carrier=foeRunner; foeRunner.carrying=true;
+  m.chasers=[p,null];
+  const o=m.objective(p);
+  assert.ok(!o.fallback);
+  assert.equal(o.target,foeRunner);
+});
+
+test('en inferioridad, quien está fuera del campo vuelve sin saltos ni penalización', () => {
+  const {m,p,mate,foe}=fallbackScene();
+  knock(mate);
+  p.y=-0.8; foe.y=4.2; foe.x=20;
+  assert.ok(!m.fallbackObjective(p),'fuera del campo manda volver a entrar');
+  let worst=0;
+  for(let i=0;i<30;i++){
+    const x=p.x, y=p.y;
+    m.step(0.05);
+    worst=Math.max(worst, Math.hypot(p.x-x,p.y-y));
+  }
+  assert.equal(p.state,'active','no le penalizan por quedarse fuera');
+  // margen: combatMove suma avance y órbita; un teletransporte al campo sería de más de 1 m
+  assert.ok(worst<0.45,'sin teletransporte: '+worst.toFixed(2)+' m en un paso');
+});
+
+test('replegarse junto a la banda no empuja de golpe hacia dentro', () => {
+  const {m,p,mate,foe}=fallbackScene();
+  knock(mate);
+  p.y=0.1; foe.x=21; foe.y=0.6;
+  m.fallbackMove(p,m.objective(p),0.05);
+  assert.ok(Math.abs(p.y-0.1)<=p.speed*0.05);
+});
+
+test('la distancia de seguridad queda 0,1 m fuera del golpe rival', () => {
+  const {m,p,mate,foe}=fallbackScene();          // foe lleva escudo: 0,85 m
+  knock(mate);
+  foe.x=21.6;                                    // 1,6 m: el golpe llega a 1,4; fuera de la distancia
+  m.fallbackMove(p,m.objective(p),0.05);
+  assert.equal(p.x,20,'no retrocede');
+  foe.x=21.4;                                    // 1,4 m: justo donde alcanza su golpe
+  m.fallbackMove(p,m.objective(p),0.05);
+  assert.ok(p.x<20,'retrocede');
+  assert.ok(20-p.x > p.speed*p.kite*0.05*0.9,'al llegar el golpe ya va a velocidad plena');
+});
+
+test('en duelo un armado se mueve más despacio', () => {
+  const {m,p,mate,foe}=fallbackScene();
+  foe.x=21; assert.ok(m.inDuel(p),'rival a 1 m: en duelo');
+  foe.x=25; assert.ok(!m.inDuel(p),'rival a 5 m: libre');
+  knock(mate); foe.x=20.7; m.swingAt=()=>{};
+  const x=p.x, y=p.y;
+  m.step(0.05);
+  const paso=Math.hypot(p.x-x,p.y-y);
+  assert.ok(paso>0 && paso<=p.speed*p.kite*0.05*0.8+1e-9,'paso de '+paso.toFixed(3)+' m');
+});

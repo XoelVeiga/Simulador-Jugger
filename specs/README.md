@@ -19,3 +19,5 @@ Orden cronológico: 001 es la primera implementación (v1) y el número crece co
 - **036**: roles del kette limitados a «zonear» o «matar», con el nuevo rol «matar»
   (prioriza al rival de su línea y después la prioridad de pineo, pero para derribar).
   Implementada.
+- **037**: repliegue en inferioridad (de equipo o local): los armados kitean hacia su
+  base para ganar tiempo. Implementada.

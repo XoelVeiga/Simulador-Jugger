@@ -101,6 +101,8 @@ activo, Jugg de Oro, reservas, eventos de la timeline, intervalos de confianza
 - **Jugg**: solo el corredor puede cogerlo, llevarlo y lanzarlo. El resto lo mueve golpeándolo (*remar*).
 - **Lanzamiento**: el corredor lanza el jugg para escapar de una pinza, dando prioridad a un compañero vivo que pueda pinear, luego a un compañero vivo, luego a uno que vaya a levantarse y, si no, al campo rival lo más lejos posible.
 - **2 contra 1**: la pareja suele ganar y el solitario cae.
+- **En duelo** (rival armado a distancia de golpe) un jugador armado se mueve al 80 % de su velocidad. Kette 1v1: 75,7 % normal y 63,9 % contra antiquete.
+- **Repliegue en inferioridad**: si su equipo tiene menos armados en pie, o hay más rivales que compañeros a 7 m, el jugador cede terreno hacia su base solo cuando entran en su distancia de seguridad (0,1 m fuera de lo que llega su golpe: alcance del arma + 0,65 m) y reaccionando al momento, golpeando si le alcanzan. En la base planta cara. Si nadie le amenaza, puede pinear o remar lo que tenga a 7 m. Amenazado, suelta el pineo; el perseguidor del jugg no se repliega.
 
 ### Kiting (distancia óptima)
 
@@ -208,6 +210,7 @@ En picos de equipos top: **corredores 22-27 km/h** y **jugadores armados 16-21 k
 - **Faltas de arma**: aparecen de forma ocasional sin romper el equilibrio; el 15 % son graves y activan la reserva si el equipo tiene una.
 - **Jugg de Oro**: con empate al final del tiempo y desempate activo, el primer punto decide y el partido termina en ese instante.
 - **Reservas**: la reserva solo entra cuando un titular debe empezar abajo por falta grave, ocupa su carril y vuelve al banquillo al punto siguiente.
+- **Repliegue** (0,1 m fuera del golpe rival): el equipo que se repliega contra otro idéntico que no lo hace gana el 56,4 % (kette, mandoble, Q-tip, escudo), el 67,1 % (sin kette) y el 50,3 % (armas cortas con kette); 800 partidos por caso, ±3,5. Con los dos replegándose, equipos idénticos 50,3 %.
 - **Reproducibilidad**: `node --test` valida determinismo, equidad, kette, terminación, corredor, Jugg de Oro, reservas y eventos.
 
 ### Hallazgos iniciales
